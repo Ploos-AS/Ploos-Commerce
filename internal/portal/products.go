@@ -51,3 +51,41 @@ type CatalogSummary struct {
 type CatalogSummaries interface {
 	Summaries(ctx context.Context) ([]CatalogSummary, error)
 }
+
+// ProductKey identifies an item group or an ungrouped product within a store.
+type ProductKey struct {
+	Store, ID string
+	Grouped   bool
+}
+
+type CatalogItem struct {
+	Key     ProductKey
+	Product Product
+}
+
+type BrowseQuery struct {
+	Store, Search, Category, Currency, Sort string
+	MinPrice, MaxPrice                      *float64
+	Limit, Offset                           int
+}
+
+type ProductPage struct {
+	Selected CatalogItem
+	Variants []Product
+	Colors   []string
+	More     bool
+}
+
+type CatalogFacets struct {
+	Categories, Currencies []string
+}
+
+// ProductCatalog provides bounded, grouped views of imported snapshots.
+type ProductCatalog interface {
+	CatalogSummaries
+	Browse(context.Context, BrowseQuery) ([]CatalogItem, error)
+	Facets(context.Context, string) (CatalogFacets, error)
+	Detail(context.Context, ProductKey, string, int, int) (ProductPage, error)
+	ProductKeys(context.Context, int, int) ([]ProductKey, error)
+	ProductGroupCount(context.Context) (int, error)
+}

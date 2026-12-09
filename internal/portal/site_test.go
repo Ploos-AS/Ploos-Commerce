@@ -34,8 +34,8 @@ func TestPublicPages(t *testing.T) {
 		"/collections": "Animals &amp; prehistory", "/about": "Ploos AS",
 		"/shopping-and-delivery": "sprd.net AG", "/returns-and-refunds": "order number",
 		"/contact": "Order support", "/privacy": "Ploos AS operates this portal",
-		"/stores/backswing": "Backswing", "/stores/freshteez": "FreshTeez",
-		"/stores/divesite": "Divesite", "/stores/hackshop": "Hackshop",
+		"/stores/backswing": "BackSwing", "/stores/freshteez": "FreshTeez",
+		"/stores/divesite": "DiveSite", "/stores/hackshop": "HackShop",
 		"/stores/cacotopia": "Cacotopia", "/stores/cattees": "CatTees",
 		"/stores/dogtees": "DogTees", "/stores/dinotees": "DinoTees", "/stores/funshirt": "FunShirt",
 	}
@@ -69,7 +69,7 @@ func TestSitemapAndAssets(t *testing.T) {
 	if err := xml.Unmarshal(r.Body.Bytes(), &sitemap); err != nil {
 		t.Fatal(err)
 	}
-	if r.Code != 200 || len(sitemap.URLs) != 17 {
+	if r.Code != 200 || len(sitemap.URLs) != 18 {
 		t.Fatalf("status %d, sitemap URLs %d", r.Code, len(sitemap.URLs))
 	}
 	seen := make(map[string]bool)

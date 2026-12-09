@@ -12,12 +12,13 @@ import (
 	"time"
 )
 
-//go:embed page.html site.css
+//go:embed page.html catalog.html site.css
 var resources embed.FS
 
 type link struct{ Path, Label string }
 type collection struct {
 	Name   string
+	ID     string
 	Stores []Store
 }
 
@@ -52,21 +53,32 @@ type pageView struct {
 	Schema                                          map[string]any
 	Summaries                                       []CatalogSummary
 	StoreNames                                      map[string]string
+	Listing                                         catalogListing
+	Detail                                          catalogDetail
+	Featured, Recent, StorePreview                  []catalogCard
+	FeaturedBrands                                  []Store
+	CategoryLinks                                   []link
+	NoIndex                                         bool
 }
 
 func storePath(s Store) string { return "/stores/" + s.Slug }
 
 // New builds the public HTTP handler. A nil catalog leaves product listings disabled.
 func New(getenv func(string) string, assets fs.FS, catalog Catalog) (http.Handler, error) {
-	return newHandler(getenv, assets, catalog, nil)
+	return newHandler(getenv, assets, catalog, nil, nil)
 }
 
 // NewWithSummaries exposes catalog freshness without loading every product.
 func NewWithSummaries(getenv func(string) string, assets fs.FS, summaries CatalogSummaries) (http.Handler, error) {
-	return newHandler(getenv, assets, nil, summaries)
+	return newHandler(getenv, assets, nil, summaries, nil)
 }
 
-func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summaries CatalogSummaries) (http.Handler, error) {
+// NewWithProductCatalog serves the public catalog with bounded snapshot queries.
+func NewWithProductCatalog(getenv func(string) string, assets fs.FS, catalog ProductCatalog) (http.Handler, error) {
+	return newHandler(getenv, assets, nil, catalog, catalog)
+}
+
+func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summaries CatalogSummaries, products ProductCatalog) (http.Handler, error) {
 	cfg, err := loadConfig(getenv)
 	if err != nil {
 		return nil, err
@@ -75,7 +87,7 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 	if err != nil {
 		return nil, fmt.Errorf("load portal logo: %w", err)
 	}
-	tpl, err := template.ParseFS(resources, "page.html")
+	tpl, err := template.ParseFS(resources, "page.html", "catalog.html")
 	if err != nil {
 		return nil, err
 	}
@@ -94,16 +106,22 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 	static(logoPath, "image/png", logo)
 	static("/assets/site.css", "text/css; charset=utf-8", css)
 	static("/healthz", "text/plain; charset=utf-8", []byte("ok\n"))
-	static("/robots.txt", "text/plain; charset=utf-8", []byte("User-agent: *\nAllow: /\nDisallow: /healthz\nSitemap: "+cfg.origin+"/sitemap.xml\n"))
+	static("/robots.txt", "text/plain; charset=utf-8", []byte("User-agent: *\nAllow: /\nDisallow: /healthz\nSitemap: "+cfg.origin+"/sitemap.xml\nSitemap: "+cfg.origin+"/sitemaps/products.xml\n"))
 
+	age, err := catalogMaxAge(getenv)
+	if err != nil {
+		return nil, err
+	}
+	web := catalogWeb{source: products, origin: cfg.origin, maxAge: age, stores: make(map[string]Store, len(cfg.stores))}
 	storeNames := make(map[string]string, len(cfg.stores))
 	for _, s := range cfg.stores {
 		storeNames[s.Slug] = s.Name
+		web.stores[s.Slug] = s
 	}
 
 	var groups []collection
-	for _, name := range collectionNames {
-		group := collection{Name: name}
+	for i, name := range collectionNames {
+		group := collection{Name: name, ID: fmt.Sprintf("theme-%d", i+1)}
 		for _, s := range cfg.stores {
 			if s.Group == name {
 				group.Stores = append(group.Stores, s)
@@ -112,21 +130,42 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 		groups = append(groups, group)
 	}
 
-	var locations []location
+	newView := func(p page, s Store) pageView {
+		return pageView{
+			page: p, Lang: "en", Canonical: cfg.origin + p.Path, Logo: cfg.origin + logoPath,
+			Email: cfg.email, Google: cfg.google, Pinterest: cfg.pinterest,
+			Navigation: []link{{"/products", "Products"}, {"/stores", "Our Stores"}, {"/collections", "Collections"}, {"/about", "About"}},
+			Footer:     []link{{"/shopping-and-delivery", "Shopping and Delivery"}, {"/returns-and-refunds", "Returns and Refunds"}, {"/contact", "Contact"}, {"/privacy", "Privacy Policy"}},
+			Store:      s, Stores: cfg.stores, Collections: groups, Schema: structuredData(cfg, p, s, logoPath),
+		}
+	}
+	render := func(w http.ResponseWriter, r *http.Request, view pageView) {
+		var output bytes.Buffer
+		if err := tpl.ExecuteTemplate(&output, "page.html", view); err != nil {
+			log.Printf("render portal page: %v", err)
+			http.Error(w, "Page unavailable", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if r.Method != http.MethodHead {
+			w.Write(output.Bytes())
+		}
+	}
+	web.routes(mux, newView, render)
+	locations := []location{{cfg.origin + "/products"}}
 	register := func(p page, s Store) {
-		canonical := cfg.origin + p.Path
-		locations = append(locations, location{canonical})
+		locations = append(locations, location{cfg.origin + p.Path})
 		path := p.Path
 		if path == "/" {
 			path = "/{$}"
 		}
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
-			view := pageView{
-				page: p, Lang: "en", Canonical: canonical, Logo: cfg.origin + logoPath,
-				Email: cfg.email, Google: cfg.google, Pinterest: cfg.pinterest,
-				Navigation: []link{{"/stores", "Our Stores"}, {"/collections", "Collections"}, {"/about", "About"}},
-				Footer:     []link{{"/shopping-and-delivery", "Shopping and Delivery"}, {"/returns-and-refunds", "Returns and Refunds"}, {"/contact", "Contact"}, {"/privacy", "Privacy Policy"}},
-				Store:      s, Stores: cfg.stores, Collections: groups, Schema: structuredData(cfg, p, s, logoPath),
+			view := newView(p, s)
+			switch p.Kind {
+			case "home":
+				web.home(r.Context(), &view)
+			case "store":
+				view.StorePreview = web.preview(r.Context(), BrowseQuery{Store: s.Slug, Limit: 4})
 			}
 			if summaries != nil && (p.Kind == "store" || p.Kind == "stores") {
 				snapshots, err := summaries.Summaries(r.Context())
@@ -154,16 +193,7 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 					}
 				}
 			}
-			var output bytes.Buffer
-			if err := tpl.Execute(&output, view); err != nil {
-				log.Printf("render portal page: %v", err)
-				http.Error(w, "Page unavailable", http.StatusInternalServerError)
-				return
-			}
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			if r.Method != http.MethodHead {
-				w.Write(output.Bytes())
-			}
+			render(w, r, view)
 		})
 	}
 	for _, p := range pages {
@@ -172,7 +202,7 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 	for _, s := range cfg.stores {
 		register(page{"store", storePath(s), s.Name, s.Description}, s)
 	}
-	sitemap, err := xml.Marshal(urlSet{XMLNS: "http://www.sitemaps.org/schemas/sitemap/0.9", URLs: locations})
+	sitemap, err := xml.Marshal(urlSet{XMLNS: sitemapNamespace, URLs: locations})
 	if err != nil {
 		return nil, err
 	}

@@ -49,6 +49,8 @@ jobs:
           test "$(docker exec ploos-portal id -u)" -ne 0
           curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent --show-error http://127.0.0.1:18084/healthz
           docker exec ploos-portal ploos-commerce products stats | grep -Fx '[]'
-          curl --fail --silent --show-error http://127.0.0.1:18084/stores/backswing | grep -F 'Backswing'
+          curl --fail --silent --show-error http://127.0.0.1:18084/stores/backswing | grep -F 'BackSwing'
+          curl --fail --silent --show-error http://127.0.0.1:18084/products | grep -F 'No products found'
+          curl --fail --silent --show-error http://127.0.0.1:18084/sitemaps/products.xml | grep -F '<sitemapindex'
           curl --fail --silent --show-error http://127.0.0.1:18084/assets/branding/ploos-commerce.png -o /tmp/portal-logo.png
           cmp /tmp/portal-logo.png assets/branding/ploos-commerce.png

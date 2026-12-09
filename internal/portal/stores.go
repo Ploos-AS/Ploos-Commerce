@@ -7,10 +7,10 @@ type Store struct {
 }
 
 var registry = []Store{
-	{Slug: "backswing", Name: "Backswing", Group: "Sport & outdoors", Description: "Golf apparel and humor for life on and off the course."},
+	{Slug: "backswing", Name: "BackSwing", Group: "Sport & outdoors", Description: "Golf apparel and humor for life on and off the course."},
 	{Slug: "freshteez", Name: "FreshTeez", Group: "Art & humor", Description: "Creative apparel built around original designs."},
-	{Slug: "divesite", Name: "Divesite", Group: "Sport & outdoors", Description: "Merchandise inspired by scuba diving and underwater life."},
-	{Slug: "hackshop", Name: "Hackshop", Group: "Tech & imagination", Description: "Computing, programming, hacking culture and retrocomputing."},
+	{Slug: "divesite", Name: "DiveSite", Group: "Sport & outdoors", Description: "Merchandise inspired by scuba diving and underwater life."},
+	{Slug: "hackshop", Name: "HackShop", Group: "Tech & imagination", Description: "Computing, programming, hacking culture and retrocomputing."},
 	{Slug: "cacotopia", Name: "Cacotopia", Group: "Tech & imagination", Description: "Science fiction, dystopian worlds and futurism."},
 	{Slug: "cattees", Name: "CatTees", Group: "Animals & prehistory", Description: "Cat-themed merchandise for people who love cats."},
 	{Slug: "dogtees", Name: "DogTees", Group: "Animals & prehistory", Description: "Dog-themed merchandise for people who love dogs."},

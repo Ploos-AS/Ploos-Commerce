@@ -5,3 +5,5 @@ Ploos-Commerce contains the Ploos AS commerce CLI and the public Ploos Commerce 
 See the [portal guide](docs/commerce-portal.md) for local development, storefront configuration, deployment and the launch checklist.
 
 See the [Spreadshop feed importer guide](docs/spreadshop-feeds.md) for feed configuration, commands, scheduling and SQLite operations.
+
+See the [product catalog guide](docs/product-catalog.md) for storefront behavior, URL conventions, search and SEO.
