@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} | Ploos Commerce</title>
+<meta name="description" content="{{.Description}}">
+<link rel="canonical" href="{{.Canonical}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ploos Commerce">
+<meta property="og:title" content="{{.Title}} | Ploos Commerce">
+<meta property="og:description" content="{{.Description}}">
+<meta property="og:url" content="{{.Canonical}}">
+<meta property="og:image" content="{{.Logo}}">
+<meta property="og:image:alt" content="Ploos Commerce logo">
+{{if .Google}}<meta name="google-site-verification" content="{{.Google}}">{{end}}
+{{if .Pinterest}}<meta name="p:domain_verify" content="{{.Pinterest}}">{{end}}
+<link rel="stylesheet" href="/assets/site.css">
+<script type="application/ld+json">{{.Schema}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="Ploos Commerce home"><img src="/assets/branding/ploos-commerce.png" width="58" height="58" alt=""><span>Ploos Commerce</span></a>
+    <nav aria-label="Main navigation"><ul>{{range .Navigation}}<li><a href="{{.Path}}"{{if eq $.Path .Path}} aria-current="page"{{end}}>{{.Label}}</a></li>{{end}}</ul></nav>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+{{if eq .Kind "home"}}
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>Merchandise for what you’re into.</h1>
+        <p>Explore specialty stores from Ploos Commerce, the Ploos AS business for merchandise and physical products. Order through our storefronts in cooperation with Spreadshop.</p>
+        <a class="button" href="/stores">Explore our stores</a>
+      </div>
+      <img class="hero-logo" src="/assets/branding/ploos-commerce.png" width="1254" height="1254" alt="Ploos Commerce">
+    </div>
+  </section>
+  <section class="wrap section"><h2>Our Stores</h2>{{template "cards" .Stores}}</section>
+{{else}}
+  <div class="wrap section">
+    {{if eq .Kind "store"}}<a class="back" href="/stores">← Our Stores</a>{{end}}
+    <h1>{{.Title}}</h1>
+    {{if eq .Kind "stores"}}
+      <p class="intro">Find original apparel and themed merchandise across our nine specialty brands.</p>
+      {{template "cards" .Stores}}
+    {{else if eq .Kind "store"}}
+      <p class="intro">{{.Description}}</p>
+      <p>{{.Store.Group}} · Ploos Commerce</p>
+      {{if .Store.ShopURL}}
+        <a class="button" href="{{.Store.ShopURL}}">Visit {{.Store.Name}} on Spreadshop</a>
+        <p>Sold by {{.Store.Seller}} and fulfilled through Spreadshop. See the <a href="{{.Store.TermsURL}}">store’s customer terms</a>.</p>
+      {{else}}
+        <p>The storefront link is currently unavailable.</p>
+      {{end}}
+      {{template "products" .Products}}
+    {{else if eq .Kind "collections"}}
+      <p class="intro">Browse our stores by interest.</p>
+      {{range .Collections}}<section class="group"><h2>{{.Name}}</h2>{{template "cards" .Stores}}</section>{{end}}
+      {{template "products" .Products}}
+    {{else}}
+      <div class="prose">{{template "information" .}}</div>
+    {{end}}
+  </div>
+{{end}}
+</main>
+<footer>
+  <div class="wrap footer"><p>Ploos Commerce · A business of Ploos AS</p>
+    <nav aria-label="Customer information"><ul>{{range .Footer}}<li><a href="{{.Path}}"{{if eq $.Path .Path}} aria-current="page"{{end}}>{{.Label}}</a></li>{{end}}</ul></nav>
+  </div>
+</footer>
+</body>
+</html>
+
+{{define "cards"}}
+<ul class="cards">
+{{range .}}
+  <li><a class="card" href="/stores/{{.Slug}}"><span class="category">{{.Group}}</span><strong>{{.Name}}</strong><span>{{.Description}}</span><span class="card-arrow" aria-hidden="true">↗</span></a></li>
+{{end}}
+</ul>
+{{end}}
+
+{{define "products"}}
+{{if .}}<section class="group"><h2>Products</h2><ul class="cards">
+{{range .}}<li><a class="card" href="{{.URL}}"><img class="product-image" src="{{.ImageURL}}" alt="" loading="lazy"><strong>{{.Title}}</strong><span>{{.Price}} {{.Currency}} · {{.Availability}}</span><span>Store: {{.StoreName}}</span></a></li>{{end}}
+</ul></section>{{end}}
+{{end}}
+
+{{define "information"}}
+{{if eq .Kind "about"}}
+<p>Ploos Commerce is the merchandise and physical-product business of Ploos AS. We operate specialty brands for interests ranging from golf and diving to computing, animals and Norwegian humor.</p>
+<p>Ploos AS operates this portal and manages the store brands. Spreadshop provides the storefront and handles print-on-demand production, packing, shipping and order support. The Spreadshirt entity identified in the storefront’s customer terms is the seller.</p>
+{{else if eq .Kind "shopping"}}
+<p>Choose a brand from <a href="/stores">Our Stores</a> and follow its storefront link when available. Basket, payment and order confirmation are handled in the Spreadshop storefront.</p>
+<p>Spreadshop handles production and delivery. Check the storefront checkout for shipping options, charges and estimates for your destination. The seller and terms are listed on each linked store profile and in the storefront.</p>
+<h2>Customer terms</h2>
+<p>Spreadshirt publishes customer terms for its <a href="https://service.spreadshirt.com/hc/en-gb/articles/115000991325-Terms-Conditions">European storefronts (sprd.net AG)</a> and <a href="https://service.spreadshirt.com/hc/en-us/articles/115000991325-Terms-Conditions">North American storefronts (Spreadshirt, Inc.)</a>. Check the terms linked from the storefront where you order.</p>
+{{else if eq .Kind "returns"}}
+<p>For a return, exchange or refund, use the support link in the storefront where you placed the order or the contact details in your order confirmation. Keep your order number handy.</p>
+<p>The seller’s customer terms and storefront return information explain the applicable process, deadlines and conditions. See <a href="/shopping-and-delivery">Shopping and Delivery</a> for information on finding the terms.</p>
+{{else if eq .Kind "contact"}}
+<h2>Order support</h2>
+<p>For delivery, returns and other order questions, use the support details in your Spreadshop order confirmation or visit the <a href="https://service.spreadshirt.com/">Spreadshirt Shop Help Center</a>.</p>
+<h2>Ploos Commerce inquiries</h2>
+{{if .Email}}<p>Email <a href="mailto:{{.Email}}">{{.Email}}</a> for questions about Ploos Commerce or its brands.</p>
+{{else}}<p>A direct contact address for Ploos Commerce is currently unavailable.</p>{{end}}
+{{else if eq .Kind "privacy"}}
+<p>Ploos AS operates this portal. The portal serves public pages and uses no accounts, forms, tracking scripts or cookies. The server and hosting infrastructure may process connection and request details to deliver and protect the service.</p>
+<p>When you follow a shop link, the destination’s privacy notice covers its handling of your information. This includes information you supply when ordering or contacting the seller about an order.</p>
+{{if .Email}}<p>For privacy questions about this portal, email <a href="mailto:{{.Email}}">{{.Email}}</a>.</p>{{end}}
+{{end}}
+{{end}}

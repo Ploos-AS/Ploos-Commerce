@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "ploos-commerce",
+  "services": {
+    "portal": {
+      "image": "ghcr.io/ploos-as/ploos-commerce@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "networks": ["frontend"],
+      "health": {"probe": "wget-http", "port": 8080, "path": "/healthz"}
+    }
+  },
+  "networks": {
+    "frontend": {"external_proxy": "ploos-commerce-proxy"}
+  }
+}

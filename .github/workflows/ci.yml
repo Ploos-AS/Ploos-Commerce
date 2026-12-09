@@ -34,3 +34,18 @@ jobs:
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
           "$(go env GOPATH)/bin/govulncheck" ./...
+  portal-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ploos-portal:ci .
+      - name: Smoke test portal container
+        run: |
+          docker run --detach --name ploos-portal -p 127.0.0.1:18084:8080 ploos-portal:ci
+          trap 'docker logs ploos-portal; docker rm -f ploos-portal' EXIT
+          test "$(docker exec ploos-portal id -u)" -ne 0
+          curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent --show-error http://127.0.0.1:18084/healthz
+          curl --fail --silent --show-error http://127.0.0.1:18084/stores/backswing | grep -F 'Backswing'
+          curl --fail --silent --show-error http://127.0.0.1:18084/assets/branding/ploos-commerce.png -o /tmp/portal-logo.png
+          cmp /tmp/portal-logo.png assets/branding/ploos-commerce.png

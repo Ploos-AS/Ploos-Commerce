@@ -1,0 +1,193 @@
+package portal
+
+import (
+	"bytes"
+	"embed"
+	"encoding/xml"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"log"
+	"net/http"
+	"time"
+)
+
+//go:embed page.html site.css
+var resources embed.FS
+
+type link struct{ Path, Label string }
+type collection struct {
+	Name   string
+	Stores []Store
+}
+
+type page struct {
+	Kind, Path, Title, Description string
+}
+
+var pages = []page{
+	{"home", "/", "Specialty merchandise", "Discover specialty merchandise and original designs from Ploos Commerce, a business of Ploos AS."},
+	{"stores", "/stores", "Our Stores", "Explore the nine specialty stores from Ploos Commerce."},
+	{"collections", "/collections", "Collections", "Explore Ploos Commerce stores by theme."},
+	{"about", "/about", "About Ploos Commerce", "Meet the Ploos AS business behind our specialty merchandise stores."},
+	{"shopping", "/shopping-and-delivery", "Shopping and Delivery", "Find out where to order and how to check delivery information."},
+	{"returns", "/returns-and-refunds", "Returns and Refunds", "Find the returns information and support for your Spreadshop order."},
+	{"contact", "/contact", "Contact", "Find help with a Spreadshop order or contact Ploos Commerce."},
+	{"privacy", "/privacy", "Privacy Policy", "Learn how this portal and the shops you visit handle information."},
+}
+
+type productView struct {
+	Product
+	StoreName string
+}
+
+type pageView struct {
+	page
+	Lang, Canonical, Logo, Email, Google, Pinterest string
+	Navigation, Footer                              []link
+	Stores                                          []Store
+	Store                                           Store
+	Collections                                     []collection
+	Products                                        []productView
+	Schema                                          map[string]any
+}
+
+func storePath(s Store) string { return "/stores/" + s.Slug }
+
+// New builds the public HTTP handler. A nil catalog leaves product listings disabled.
+func New(getenv func(string) string, assets fs.FS, catalog Catalog) (http.Handler, error) {
+	cfg, err := loadConfig(getenv)
+	if err != nil {
+		return nil, err
+	}
+	logo, err := fs.ReadFile(assets, "branding/ploos-commerce.png")
+	if err != nil {
+		return nil, fmt.Errorf("load portal logo: %w", err)
+	}
+	tpl, err := template.ParseFS(resources, "page.html")
+	if err != nil {
+		return nil, err
+	}
+	css, err := resources.ReadFile("site.css")
+	if err != nil {
+		return nil, err
+	}
+	const logoPath = "/assets/branding/ploos-commerce.png"
+	mux := http.NewServeMux()
+	static := func(path, contentType string, data []byte) {
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", contentType)
+			http.ServeContent(w, r, path, time.Time{}, bytes.NewReader(data))
+		})
+	}
+	static(logoPath, "image/png", logo)
+	static("/assets/site.css", "text/css; charset=utf-8", css)
+	static("/healthz", "text/plain; charset=utf-8", []byte("ok\n"))
+	static("/robots.txt", "text/plain; charset=utf-8", []byte("User-agent: *\nAllow: /\nDisallow: /healthz\nSitemap: "+cfg.origin+"/sitemap.xml\n"))
+
+	storeNames := make(map[string]string, len(cfg.stores))
+	for _, s := range cfg.stores {
+		storeNames[s.Slug] = s.Name
+	}
+
+	var groups []collection
+	for _, name := range collectionNames {
+		group := collection{Name: name}
+		for _, s := range cfg.stores {
+			if s.Group == name {
+				group.Stores = append(group.Stores, s)
+			}
+		}
+		groups = append(groups, group)
+	}
+
+	var locations []location
+	register := func(p page, s Store) {
+		canonical := cfg.origin + p.Path
+		locations = append(locations, location{canonical})
+		path := p.Path
+		if path == "/" {
+			path = "/{$}"
+		}
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+			view := pageView{
+				page: p, Lang: "en", Canonical: canonical, Logo: cfg.origin + logoPath,
+				Email: cfg.email, Google: cfg.google, Pinterest: cfg.pinterest,
+				Navigation: []link{{"/stores", "Our Stores"}, {"/collections", "Collections"}, {"/about", "About"}},
+				Footer:     []link{{"/shopping-and-delivery", "Shopping and Delivery"}, {"/returns-and-refunds", "Returns and Refunds"}, {"/contact", "Contact"}, {"/privacy", "Privacy Policy"}},
+				Store:      s, Stores: cfg.stores, Collections: groups, Schema: structuredData(cfg, p, s, logoPath),
+			}
+			if catalog != nil && (p.Kind == "collections" || p.Kind == "store") {
+				products, err := catalog.Products(r.Context(), s.Slug)
+				if err != nil {
+					log.Print("portal catalog unavailable")
+				} else {
+					for _, product := range products {
+						name, ok := storeNames[product.StoreSlug]
+						if ok && (s.Slug == "" || product.StoreSlug == s.Slug) {
+							view.Products = append(view.Products, productView{Product: product, StoreName: name})
+						}
+					}
+				}
+			}
+			var output bytes.Buffer
+			if err := tpl.Execute(&output, view); err != nil {
+				log.Printf("render portal page: %v", err)
+				http.Error(w, "Page unavailable", http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			if r.Method != http.MethodHead {
+				w.Write(output.Bytes())
+			}
+		})
+	}
+	for _, p := range pages {
+		register(p, Store{})
+	}
+	for _, s := range cfg.stores {
+		register(page{"store", storePath(s), s.Name, s.Description}, s)
+	}
+	sitemap, err := xml.Marshal(urlSet{XMLNS: "http://www.sitemaps.org/schemas/sitemap/0.9", URLs: locations})
+	if err != nil {
+		return nil, err
+	}
+	static("/sitemap.xml", "application/xml; charset=utf-8", append([]byte(xml.Header), sitemap...))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		mux.ServeHTTP(w, r)
+	}), nil
+}
+
+type location struct {
+	URL string `xml:"loc"`
+}
+
+type urlSet struct {
+	XMLName xml.Name   `xml:"urlset"`
+	XMLNS   string     `xml:"xmlns,attr"`
+	URLs    []location `xml:"url"`
+}
+
+func structuredData(cfg config, p page, store Store, logoPath string) map[string]any {
+	orgID := cfg.origin + "/#organization"
+	org := map[string]any{"@type": "Organization", "@id": orgID, "name": "Ploos Commerce", "url": cfg.origin + "/", "logo": cfg.origin + logoPath, "parentOrganization": map[string]string{"@type": "Organization", "name": "Ploos AS"}}
+	site := map[string]any{"@type": "WebSite", "@id": cfg.origin + "/#website", "name": "Ploos Commerce", "url": cfg.origin + "/", "publisher": map[string]string{"@id": orgID}, "inLanguage": "en"}
+	graph := []any{org, site}
+	if p.Kind == "stores" {
+		items := make([]map[string]any, 0, len(cfg.stores))
+		for i, s := range cfg.stores {
+			items = append(items, map[string]any{"@type": "ListItem", "position": i + 1, "name": s.Name, "url": cfg.origin + storePath(s)})
+		}
+		graph = append(graph, map[string]any{"@type": "ItemList", "name": p.Title, "itemListElement": items})
+	}
+	if p.Kind == "store" {
+		brand := map[string]string{"@type": "Brand", "name": store.Name, "description": store.Description, "url": cfg.origin + p.Path}
+		if store.ShopURL != "" {
+			brand["sameAs"] = store.ShopURL
+		}
+		graph = append(graph, brand)
+	}
+	return map[string]any{"@context": "https://schema.org", "@graph": graph}
+}

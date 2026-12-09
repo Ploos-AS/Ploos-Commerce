@@ -1,0 +1,13 @@
+**
+!go.mod
+!cmd/
+!cmd/ploos-portal/
+!cmd/ploos-portal/main.go
+!internal/
+!internal/portal/
+!internal/portal/*.go
+!internal/portal/page.html
+!internal/portal/site.css
+!assets/
+!assets/branding/
+!assets/branding/ploos-commerce.png
