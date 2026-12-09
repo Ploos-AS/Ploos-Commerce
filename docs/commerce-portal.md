@@ -93,3 +93,5 @@ See the [production launch runbook](production-launch.md) for readiness diagnost
 - [ ] Review the Ploos Deploy plan and production ingress, confirm resource limits and test restoration of the matched catalog backup.
 - [ ] Approve the release, image digest and rollback target through Ploos infrastructure before any production deployment.
 - [ ] Validate each merchant profile locally, confirm domain and seller authorization with the platform, and review excluded rows and sample storefronts before enabling a public feed. Confirm endpoint freshness, timestamps and counts after scheduling exports.
+- [ ] Run the disposable [production acceptance suite](production-qualification.md#acceptance-test-commands) and a target-host qualification on the approved runtime. Preserve the evidence with the [qualification report](qualification-report.md).
+- [ ] Complete the separate live CatTees qualification and review each storefront's missing configuration. Resolve the Ploos Deploy production execution blocker before any apply or DNS change.

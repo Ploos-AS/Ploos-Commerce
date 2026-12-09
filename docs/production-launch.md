@@ -1,6 +1,6 @@
 # Production launch and merchant readiness
 
-The production portal is `https://commerce.ploos.no`. Ploos AS operates the brands, designs and product discovery pages. For storefronts governed by the European Spreadshirt terms, sprd.net AG is the contractual seller. Spreadshop provides checkout, payment handling, production, shipping, and order support. Verify each storefront and its customer terms before enabling its purchase links. [Norwegian customer terms](https://service.spreadshirt.com/hc/no/articles/115000991325-Betingelser-vilk%C3%A5r)
+The production portal is `https://commerce.ploos.no`. See the [production qualification procedure](production-qualification.md) for exact commands and the verified Ploos Deploy capability boundary. Ploos AS operates the brands, designs and product discovery pages. For storefronts governed by the European Spreadshirt terms, sprd.net AG is the contractual seller. Spreadshop provides checkout, payment handling, production, shipping, and order support. Verify each storefront and its customer terms before enabling its purchase links. [Norwegian customer terms](https://service.spreadshirt.com/hc/no/articles/115000991325-Betingelser-vilk%C3%A5r)
 
 The public pages identify Ploos AS using its published organisation number and registered business address. Confirm the commerce and privacy inboxes with the operator before configuring them. The portal links buyers to the applicable seller’s policies, terms and order support. [Ploos AS register record](https://virksomhet.brreg.no/en/oppslag/enheter/931173723)
 
@@ -33,28 +33,9 @@ The [merchant exporter guide](merchant-feeds.md) covers market configuration and
 
 ## Ploos Deploy and Caddy
 
-Use [the production manifest template](../deploy/ploos-deploy.production.example.json) for plan and render review. It declares a digest-pinned portal service, a persistent named SQLite volume, a health probe, an external proxy network and an approval-gated TLS ingress request for `commerce.ploos.no`. Replace the all-zero digest with the approved, already staged image digest and confirm the external network name with Ploos Edge. Set verified public settings as literal environment values. The portal and worker need the same store configuration; keep credentials outside manifest review output. If exporting feeds, put the reviewed merchant configuration on the shared volume and set `MERCHANT_FEED_CONFIG` on both processes.
+Use the [production manifest](../deploy/ploos-deploy.production.example.json) for plan and render review and the [separate ingress handoff](../deploy/ingress.production.example.json) for Edge. The merged Ploos Deploy release accepts external proxy networks for preview and rejects them in the disposable pilot executor. It also rejects ingress fields in a v1 application manifest. Production apply is blocked until a supported path is approved.
 
-Use the installed Ploos Deploy version’s `app plan` and checksum-verified `app render` commands. Review the plan before using its review digest.
-
-```sh
-ploos-deploy app plan commerce-production.json > plan.json
-review_sha="$(jq -er .review_sha256 plan.json)"
-ploos-deploy app render commerce-production.json --expect-sha256 "$review_sha" > render.json
-jq -jr .compose render.json > compose.json
-```
-
-Keep the approved plan and rendered bytes with the release record. The v1 manifest does not define container resource caps or execute proxy changes. The current Ploos Deploy execution path is a guarded pilot. Confirm that an approved production runtime path is available before applying the reviewed release. Keep the on-disk rendered artifact intact for drift and rollback checks.
-
-[The production Caddy example](../deploy/Caddyfile.production.example) assumes Caddy is attached to the approved Docker proxy network and can resolve the rendered service alias. Confirm the alias before applying configuration. Check DNS, certificate issuance, the production canonical URL, intended public feed endpoints and the redirect from HTTP to HTTPS before sending traffic.
-
-The Alpine image runs both binaries as its non-root account. The portal manifest sets a Go memory target of 256 MiB and one Go scheduler processor. The Go setting is a target, so enforce hard caps through the approved runtime controls before adding the Caddy route. For a Docker-managed runtime, an operator can use the following after resolving and verifying the actual container ID:
-
-```sh
-docker update --cpus 1 --memory 384m --memory-swap 384m --pids-limit 128 "$portal_container"
-```
-
-Reapply and inspect the hard caps after every container recreation. Start with these values and review CPU, memory, SQLite and request metrics on the target VPS. `/healthz` reports process liveness. `/readyz` checks that the configured catalog can be queried within one second, while an empty readable catalog is still operationally ready. The CLI separately checks whether it is suitable for a merchant launch.
+The [production Caddy example](../deploy/Caddyfile.production.example) uses the internal service listener on port 8080. Verify the actual network alias and Edge listeners before using it. The portal runtime limits, restart and log policy are specified in the [runtime contract](../deploy/portal-container-policy.json) because the reviewed v1 release does not apply them. Check both endpoints before sending traffic. `/healthz` is liveness and `/readyz` checks that the configured SQLite catalog is readable.
 
 ## Scheduled worker
 
@@ -66,7 +47,7 @@ Use [the systemd service example](../deploy/ploos-commerce-feeds.service.example
 
 ## Backup, restore and rollback
 
-1. Record the current image digest, reviewed manifest, proxy configuration, worker configuration and volume identity. Stop the worker and quiesce the portal before an offline volume backup. Back up the entire SQLite directory as a unit, including any WAL sidecars and the merchant configuration and artifacts. A single database file copied while a writer is active may omit committed data.
+1. Record the current image digest, reviewed manifest, proxy configuration, worker configuration and volume identity. On the approved operator host, stop the scheduled worker with `sudo systemctl stop ploos-commerce-feeds.service` and use the approved lifecycle command to quiesce the portal before an offline volume backup. Back up the entire SQLite directory as a unit, including any WAL sidecars and the merchant configuration and artifacts. A single database file copied while a writer is active may omit committed data.
 2. Store the backup off-host using the approved encrypted retention policy. Record its checksum and the exact application version. Keep the last known working deployment configuration.
 3. Test restores into an isolated volume. Verify checksum, volume ownership for the non-root image user, SQLite `PRAGMA integrity_check`, representative product detail and import status. Restart a disposable portal against that copy, check `/healthz` and `/readyz`, and regenerate exports before serving them if they are expired or the configuration changed.
 4. To roll back, stop feed writes and withdraw or switch the Caddy route. Restore the previously reviewed digest and configuration using the version’s approved release mechanism. If the older image cannot read the current schema, restore its matching pre-upgrade backup into a separate volume and attach the reviewed rollback volume. Preserve the upgraded data for investigation. Confirm health, public pages, seller links and feed freshness before switching traffic back and restarting the worker.

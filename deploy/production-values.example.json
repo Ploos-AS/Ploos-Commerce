@@ -1,0 +1,33 @@
+{
+  "image": null,
+  "proxy_network": null,
+  "proxy_service_alias": null,
+  "contact_email": null,
+  "privacy_email": null,
+  "request_log_retention": null,
+  "verification": {
+    "google": null,
+    "pinterest": null,
+    "microsoft": null,
+    "meta": null
+  },
+  "feed_import_interval": "6h",
+  "merchant_config_on_volume": false,
+  "stores": {
+    "backswing": {"url": null, "seller": null, "terms_url": null, "feed_url": null},
+    "freshteez": {"url": null, "seller": null, "terms_url": null, "feed_url": null},
+    "divesite": {"url": null, "seller": null, "terms_url": null, "feed_url": null},
+    "hackshop": {"url": null, "seller": null, "terms_url": null, "feed_url": null},
+    "cacotopia": {"url": null, "seller": null, "terms_url": null, "feed_url": null},
+    "cattees": {
+      "url": null,
+      "seller": null,
+      "terms_url": null,
+      "feed_url": "https://cattees.myspreadshop.no/1351016/products.rss?pushState=false&targetPlatform=google"
+    },
+    "dogtees": {"url": null, "seller": null, "terms_url": null, "feed_url": null},
+    "dinotees": {"url": null, "seller": null, "terms_url": null, "feed_url": null},
+    "funshirt": {"url": null, "seller": null, "terms_url": null, "feed_url": null}
+  },
+  "additional_trusted_feed_hosts": []
+}
