@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>Catalog export fixture</title>
+    <item>
+      <g:id>tee-1</g:id>
+      <g:item_group_id>tee</g:item_group_id>
+      <title>Katt &amp; Måne, &quot;Rød&quot;</title>
+      <description>Trykk med æ, ø og å &amp; en katt &lt; 5.</description>
+      <link>https://shop.example.test/cats/tee?color=red&amp;size=m</link>
+      <g:image_link>https://images.example.test/red.png</g:image_link>
+      <g:availability>in stock</g:availability>
+      <g:price>249.90 NOK</g:price>
+      <g:google_product_category>Apparel &amp; Accessories &gt; Clothing</g:google_product_category>
+      <g:color>Rød</g:color>
+      <g:size>M</g:size>
+      <g:gender>unisex</g:gender>
+      <g:age_group>adult</g:age_group>
+      <g:condition>new</g:condition>
+      <g:identifier_exists>no</g:identifier_exists>
+    </item>
+    <item>
+      <g:id>tee-2</g:id>
+      <g:item_group_id>tee</g:item_group_id>
+      <title>Katt &amp; Måne, Blå</title>
+      <description>Trykk med blå måne.</description>
+      <link>https://shop.example.test/cats/tee?color=blue&amp;size=m</link>
+      <g:image_link>https://images.example.test/blue.png</g:image_link>
+      <g:availability>out of stock</g:availability>
+      <g:price>259 NOK</g:price>
+      <g:google_product_category>Apparel &amp; Accessories &gt; Clothing</g:google_product_category>
+      <g:color>Blå</g:color>
+      <g:size>M</g:size>
+      <g:gender>unisex</g:gender>
+      <g:age_group>adult</g:age_group>
+      <g:condition>new</g:condition>
+      <g:mpn>FIXTURE-BLUE</g:mpn>
+    </item>
+  </channel>
+</rss>

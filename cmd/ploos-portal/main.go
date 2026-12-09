@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Ploos-AS/Ploos-Commerce/internal/feeds"
+	"github.com/Ploos-AS/Ploos-Commerce/internal/merchant"
 	"github.com/Ploos-AS/Ploos-Commerce/internal/portal"
 )
 
@@ -31,6 +32,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	exports, err := merchant.Load(os.Getenv)
+	if err != nil {
+		log.Fatal(err)
+	}
+	handler = (merchant.Service{Config: exports}).Handler(handler)
 	addr := os.Getenv("PORTAL_ADDR")
 	if addr == "" {
 		addr = ":8080"

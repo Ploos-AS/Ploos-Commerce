@@ -7,3 +7,5 @@ See the [portal guide](docs/commerce-portal.md) for local development, storefron
 See the [Spreadshop feed importer guide](docs/spreadshop-feeds.md) for feed configuration, commands, scheduling and SQLite operations.
 
 See the [product catalog guide](docs/product-catalog.md) for storefront behavior, URL conventions, search and SEO.
+
+See the [merchant feed exporter guide](docs/merchant-feeds.md) for profile configuration, publishing and platform setup.

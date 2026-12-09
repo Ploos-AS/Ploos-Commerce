@@ -99,6 +99,8 @@ func decodeItem(decoder *xml.Decoder, item xml.StartElement, store string) (port
 		"availability": &product.Availability, "price": &price, "google_product_category": &product.GoogleProductCategory,
 		"color": &product.Color, "size": &product.Size, "gender": &product.Gender,
 		"age_group": &product.AgeGroup, "condition": &product.Condition,
+		"gtin": &product.GTIN, "mpn": &product.MPN, "identifier_exists": &product.IdentifierExists,
+		"availability_date": &product.AvailabilityDate,
 	}
 	values := make(map[string]bool)
 	for {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -99,5 +100,24 @@ func TestImportPersistence(t *testing.T) {
 	snapshots, err := reader.Summaries(ctx)
 	if err != nil || len(snapshots) != 2 || !snapshots[0].ImportedAt.After(initial.ImportedAt) {
 		t.Fatalf("snapshots=%+v err=%v", snapshots, err)
+	}
+}
+
+func TestWalkProductsUsesStoreAndGroupOrder(t *testing.T) {
+	db := catalogDatabase(t)
+	now := time.Now().UTC()
+	products := []portal.Product{
+		{StoreSlug: "cattees", ID: "z", ItemGroupID: "a"},
+		{StoreSlug: "cattees", ID: "a", ItemGroupID: "b"},
+	}
+	replaceProducts(t, db, products, now)
+	replaceProducts(t, db, []portal.Product{{StoreSlug: "dogtees", ID: "z", ItemGroupID: "a"}}, now)
+	var ids []string
+	err := db.WalkProducts(t.Context(), []string{"cattees"}, func(p portal.Product) error {
+		ids = append(ids, p.ID)
+		return nil
+	})
+	if err != nil || !slices.Equal(ids, []string{"z", "a"}) {
+		t.Fatalf("product stream=%v err=%v", ids, err)
 	}
 }

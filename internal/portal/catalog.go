@@ -87,7 +87,8 @@ func httpsLink(value string) *url.URL {
 	return u
 }
 
-func purchaseLink(store Store, value string) string {
+// VerifiedProductURL returns a purchase destination within the configured storefront.
+func VerifiedProductURL(store Store, value string) string {
 	target, shop := httpsLink(value), httpsLink(store.ShopURL)
 	if target == nil || shop == nil || store.Seller == "" || !strings.EqualFold(target.Hostname(), shop.Hostname()) {
 		return ""
@@ -121,7 +122,7 @@ func stockStatus(raw string) (label, schema string) {
 func (c catalogWeb) card(p Product, key ProductKey, now time.Time) catalogCard {
 	brand := c.stores[key.Store]
 	card := catalogCard{Product: p, Href: productPath(key), StoreName: brand.Name,
-		Purchase: purchaseLink(brand, p.URL), Stale: p.ImportedAt.IsZero() || now.Sub(p.ImportedAt) > c.maxAge,
+		Purchase: VerifiedProductURL(brand, p.URL), Stale: p.ImportedAt.IsZero() || now.Sub(p.ImportedAt) > c.maxAge,
 		ShowPrice: amountPattern.MatchString(p.Price) && moneyCurrency.MatchString(p.Currency)}
 	card.Stock, _ = stockStatus(p.Availability)
 	if image := httpsLink(p.ImageURL); image != nil {
