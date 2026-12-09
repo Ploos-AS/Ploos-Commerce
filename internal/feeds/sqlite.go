@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/Ploos-AS/Ploos-Commerce/internal/portal"
@@ -234,4 +235,31 @@ func scanProduct(row interface{ Scan(...any) error }) (portal.Product, error) {
 	}
 	err := json.Unmarshal(payload, &product)
 	return product, err
+}
+
+// WalkProducts streams individual entries, ordered by store and source group, from one SQLite read snapshot.
+func (d *Database) WalkProducts(ctx context.Context, stores []string, visit func(portal.Product) error) error {
+	if len(stores) == 0 {
+		return nil
+	}
+	args := make([]any, len(stores))
+	for i, store := range stores {
+		args[i] = store
+	}
+	params := strings.Repeat("?,", len(args)-1) + "?"
+	rows, err := d.db.QueryContext(ctx, "SELECT payload FROM products WHERE store IN ("+params+") ORDER BY store, item_group_id, id", args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		product, err := scanProduct(rows)
+		if err != nil {
+			return err
+		}
+		if err := visit(product); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
 }

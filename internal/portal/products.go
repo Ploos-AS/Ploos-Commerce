@@ -24,6 +24,10 @@ type Product struct {
 	Size                  string    `json:"size,omitempty"`
 	Gender                string    `json:"gender,omitempty"`
 	AgeGroup              string    `json:"age_group,omitempty"`
+	GTIN                  string    `json:"gtin,omitempty"`
+	MPN                   string    `json:"mpn,omitempty"`
+	IdentifierExists      string    `json:"identifier_exists,omitempty"`
+	AvailabilityDate      string    `json:"availability_date,omitempty"`
 	Condition             string    `json:"condition,omitempty"`
 	ImportedAt            time.Time `json:"imported_at"`
 }
@@ -88,4 +92,12 @@ type ProductCatalog interface {
 	Detail(context.Context, ProductKey, string, int, int) (ProductPage, error)
 	ProductKeys(context.Context, int, int) ([]ProductKey, error)
 	ProductGroupCount(context.Context) (int, error)
+}
+
+// GroupKey preserves the distinction between source item groups and standalone entries.
+func (p Product) GroupKey() ProductKey {
+	if p.ItemGroupID != "" {
+		return ProductKey{Store: p.StoreSlug, ID: p.ItemGroupID, Grouped: true}
+	}
+	return ProductKey{Store: p.StoreSlug, ID: p.ID}
 }

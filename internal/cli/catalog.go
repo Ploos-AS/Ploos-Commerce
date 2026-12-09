@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Ploos-AS/Ploos-Commerce/internal/feeds"
+	"github.com/Ploos-AS/Ploos-Commerce/internal/merchant"
 	"github.com/Ploos-AS/Ploos-Commerce/internal/portal"
 )
 
@@ -63,7 +64,7 @@ func runCatalog(ctx context.Context, args []string, out io.Writer, env func(stri
 	}
 	switch command {
 	case "feeds validate", "feeds import", "feeds schedule":
-		return runImports(ctx, command, args[2:], stores, options, encoder)
+		return runImports(ctx, command, args[2:], stores, options, encoder, env)
 	case "feeds status", "products stats":
 		if len(args) != 2 {
 			return errors.New("unexpected arguments; run ploos-commerce feeds help")
@@ -118,7 +119,7 @@ func runCatalog(ctx context.Context, args []string, out io.Writer, env func(stri
 	}
 }
 
-func runImports(ctx context.Context, command string, args []string, stores []portal.Store, options feeds.Options, encoder *json.Encoder) error {
+func runImports(ctx context.Context, command string, args []string, stores []portal.Store, options feeds.Options, encoder *json.Encoder, env func(string) string) error {
 	scheduled := command == "feeds schedule"
 	if len(args) > 1 || (scheduled && len(args) != 0) {
 		return errors.New("unexpected arguments; run ploos-commerce feeds help")
@@ -152,6 +153,14 @@ func runImports(ctx context.Context, command string, args []string, stores []por
 		}
 		defer engine.DB.Close()
 	}
+	var exports *merchant.Config
+	if scheduled {
+		exports, err = merchant.Load(env)
+		if err != nil {
+			return err
+		}
+	}
+	service := merchant.Service{Config: exports, Source: engine.DB}
 	for {
 		var failures []error
 		for _, store := range configured {
@@ -168,6 +177,12 @@ func runImports(ctx context.Context, command string, args []string, stores []por
 		}
 		if !scheduled {
 			return errors.Join(errors.Join(failures...), ctx.Err())
+		}
+		if exports != nil && ctx.Err() == nil {
+			_, err := generateMerchant(ctx, service, "all", false, encoder)
+			if err != nil {
+				return err
+			}
 		}
 		timer := time.NewTimer(options.Interval)
 		select {

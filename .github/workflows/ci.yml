@@ -29,6 +29,7 @@ jobs:
         run: |
           /tmp/ploos-commerce help
           /tmp/ploos-commerce version
+          /tmp/ploos-commerce merchant list | grep -Fx '[]'
           /tmp/ploos-commerce feeds list | grep -F '"store":"cattees"'
           COMMERCE_CATALOG_DB="$RUNNER_TEMP/test-catalog.sqlite3" /tmp/ploos-commerce products stats | grep -Fx '[]'
           if /tmp/ploos-commerce invalid; then exit 1; fi

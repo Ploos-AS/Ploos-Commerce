@@ -65,6 +65,10 @@ Use [the Caddy example](../deploy/Caddyfile.example) with that loopback mapping.
 
 Before enabling storefront purchase links or merchant submissions, validate permissions, prices, stock, images and destination URLs against each live storefront. Product pages publish Offer markup for fresh, valid entries with a verified storefront destination and seller.
 
+## Merchant feed exports
+
+The optional [merchant exporter](merchant-feeds.md) reads the same SQLite catalog and publishes complete, versioned snapshots at configurable feed endpoints. It keeps the portal discovery URLs separate from storefront purchase destinations. Configure `MERCHANT_FEED_CONFIG` only on the portal and worker that should serve or generate these feeds.
+
 ## Localization
 
 English is the only published locale. Store identifiers, configuration keys and routes are separate from display text. Page metadata lives in the page registry, store descriptions in the store registry and long-form copy in the shared template. A Norwegian Bokmål edition can add a locale-specific copy set and stable locale paths, then localize template labels, prices and policies and add reciprocal `hreflang` and sitemap entries.
@@ -80,3 +84,4 @@ English is the only published locale. Store identifiers, configuration keys and 
 - [ ] Check the canonical origin, site and product sitemaps, robots rules and Product, Offer and BreadcrumbList markup after proxy configuration. Review filters, variants, mobile and keyboard navigation.
 - [ ] Confirm product links and seller attribution per storefront, verify that stale prices are labeled, and compare a sample of current variants with live storefronts before merchant submission.
 - [ ] Approve the release, image digest and rollback target through Ploos infrastructure before any production deployment.
+- [ ] Validate each merchant profile locally, confirm domain and seller authorization with the platform, and review excluded rows and sample storefronts before enabling a public feed. Confirm endpoint freshness, timestamps and counts after scheduling exports.

@@ -14,8 +14,8 @@ func TestRun(t *testing.T) {
 		want string
 		fail bool
 	}{
-		{"default", nil, "Usage: ploos-commerce <help|version|feeds|products>\n", false},
-		{"help", []string{"--help"}, "Usage: ploos-commerce <help|version|feeds|products>\n", false},
+		{"default", nil, "Usage: ploos-commerce <help|version|feeds|products|merchant>\n", false},
+		{"help", []string{"--help"}, "Usage: ploos-commerce <help|version|feeds|products|merchant>\n", false},
 		{"version", []string{"version"}, Version + "\n", false},
 		{"invalid", []string{"publish"}, "", true},
 		{"extra", []string{"version", "extra"}, "", true},
@@ -55,5 +55,19 @@ func TestCatalogCommands(t *testing.T) {
 				t.Fatalf("output=%q, error=%v", out.String(), err)
 			}
 		})
+	}
+}
+
+func TestMerchantCLIWithoutConfig(t *testing.T) {
+	for _, command := range []string{"list", "diagnostics", "validate", "generate"} {
+		var out bytes.Buffer
+		err := RunContext(t.Context(), []string{"merchant", command}, &out, func(string) string { return "" })
+		if command == "list" || command == "diagnostics" {
+			if err != nil || out.String() != "[]\n" {
+				t.Fatalf("%s output=%q err=%v", command, out.String(), err)
+			}
+		} else if err == nil {
+			t.Fatalf("%s unexpectedly succeeded", command)
+		}
 	}
 }
