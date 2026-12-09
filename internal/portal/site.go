@@ -2,6 +2,7 @@ package portal
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"encoding/xml"
 	"fmt"
@@ -35,6 +36,7 @@ var pages = []page{
 	{"returns", "/returns-and-refunds", "Returns and Refunds", "Find the returns information and support for your Spreadshop order."},
 	{"contact", "/contact", "Contact", "Find help with a Spreadshop order or contact Ploos Commerce."},
 	{"privacy", "/privacy", "Privacy Policy", "Learn how this portal and the shops you visit handle information."},
+	{"terms", "/terms", "Terms and Conditions", "Find the terms for purchases made in the linked Spreadshop storefronts."},
 }
 
 type productView struct {
@@ -53,6 +55,8 @@ type pageView struct {
 	Schema                                          map[string]any
 	Summaries                                       []CatalogSummary
 	StoreNames                                      map[string]string
+	Company                                         companyInformation
+	PrivacyEmail, LogRetention, Microsoft, Meta     string
 	Listing                                         catalogListing
 	Detail                                          catalogDetail
 	Featured, Recent, StorePreview                  []catalogCard
@@ -106,13 +110,28 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 	static(logoPath, "image/png", logo)
 	static("/assets/site.css", "text/css; charset=utf-8", css)
 	static("/healthz", "text/plain; charset=utf-8", []byte("ok\n"))
-	static("/robots.txt", "text/plain; charset=utf-8", []byte("User-agent: *\nAllow: /\nDisallow: /healthz\nSitemap: "+cfg.origin+"/sitemap.xml\nSitemap: "+cfg.origin+"/sitemaps/products.xml\n"))
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if summaries != nil {
+			ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+			defer cancel()
+			if _, err := summaries.Summaries(ctx); err != nil {
+				http.Error(w, "Catalog unavailable", http.StatusServiceUnavailable)
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		if r.Method != http.MethodHead {
+			w.Write([]byte("ready\n"))
+		}
+	})
+	static("/robots.txt", "text/plain; charset=utf-8", []byte("User-agent: *\nAllow: /\nDisallow: /healthz\nDisallow: /readyz\nSitemap: "+cfg.Origin+"/sitemap.xml\nSitemap: "+cfg.Origin+"/sitemaps/products.xml\n"))
 
-	age, err := catalogMaxAge(getenv)
+	age, err := CatalogMaxAge(getenv)
 	if err != nil {
 		return nil, err
 	}
-	web := catalogWeb{source: products, origin: cfg.origin, maxAge: age, stores: make(map[string]Store, len(cfg.stores))}
+	web := catalogWeb{source: products, origin: cfg.Origin, maxAge: age, stores: make(map[string]Store, len(cfg.stores))}
 	storeNames := make(map[string]string, len(cfg.stores))
 	for _, s := range cfg.stores {
 		storeNames[s.Slug] = s.Name
@@ -132,10 +151,12 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 
 	newView := func(p page, s Store) pageView {
 		return pageView{
-			page: p, Lang: "en", Canonical: cfg.origin + p.Path, Logo: cfg.origin + logoPath,
-			Email: cfg.email, Google: cfg.google, Pinterest: cfg.pinterest,
+			page: p, Lang: "en", Canonical: cfg.Origin + p.Path, Logo: cfg.Origin + logoPath,
+			Email: cfg.Email, Google: cfg.Google, Pinterest: cfg.Pinterest,
+			Microsoft: cfg.Microsoft, Meta: cfg.Meta, Company: company(),
+			PrivacyEmail: cfg.PrivacyEmail, LogRetention: cfg.LogRetention,
 			Navigation: []link{{"/products", "Products"}, {"/stores", "Our Stores"}, {"/collections", "Collections"}, {"/about", "About"}},
-			Footer:     []link{{"/shopping-and-delivery", "Shopping and Delivery"}, {"/returns-and-refunds", "Returns and Refunds"}, {"/contact", "Contact"}, {"/privacy", "Privacy Policy"}},
+			Footer:     []link{{"/shopping-and-delivery", "Shopping and Delivery"}, {"/returns-and-refunds", "Returns and Refunds"}, {"/contact", "Contact"}, {"/terms", "Terms and Conditions"}, {"/privacy", "Privacy Policy"}},
 			Store:      s, Stores: cfg.stores, Collections: groups, Schema: structuredData(cfg, p, s, logoPath),
 		}
 	}
@@ -152,9 +173,9 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 		}
 	}
 	web.routes(mux, newView, render)
-	locations := []location{{cfg.origin + "/products"}}
+	locations := []location{{cfg.Origin + "/products"}}
 	register := func(p page, s Store) {
-		locations = append(locations, location{cfg.origin + p.Path})
+		locations = append(locations, location{cfg.Origin + p.Path})
 		path := p.Path
 		if path == "/" {
 			path = "/{$}"
@@ -225,19 +246,19 @@ type urlSet struct {
 }
 
 func structuredData(cfg config, p page, store Store, logoPath string) map[string]any {
-	orgID := cfg.origin + "/#organization"
-	org := map[string]any{"@type": "Organization", "@id": orgID, "name": "Ploos Commerce", "url": cfg.origin + "/", "logo": cfg.origin + logoPath, "parentOrganization": map[string]string{"@type": "Organization", "name": "Ploos AS"}}
-	site := map[string]any{"@type": "WebSite", "@id": cfg.origin + "/#website", "name": "Ploos Commerce", "url": cfg.origin + "/", "publisher": map[string]string{"@id": orgID}, "inLanguage": "en"}
+	orgID := cfg.Origin + "/#organization"
+	org := map[string]any{"@type": "Organization", "@id": orgID, "name": "Ploos Commerce", "url": cfg.Origin + "/", "logo": cfg.Origin + logoPath, "parentOrganization": map[string]string{"@type": "Organization", "name": CompanyName, "identifier": CompanyNumber, "address": CompanyAddress, "sameAs": CompanyRegister}}
+	site := map[string]any{"@type": "WebSite", "@id": cfg.Origin + "/#website", "name": "Ploos Commerce", "url": cfg.Origin + "/", "publisher": map[string]string{"@id": orgID}, "inLanguage": "en"}
 	graph := []any{org, site}
 	if p.Kind == "stores" {
 		items := make([]map[string]any, 0, len(cfg.stores))
 		for i, s := range cfg.stores {
-			items = append(items, map[string]any{"@type": "ListItem", "position": i + 1, "name": s.Name, "url": cfg.origin + storePath(s)})
+			items = append(items, map[string]any{"@type": "ListItem", "position": i + 1, "name": s.Name, "url": cfg.Origin + storePath(s)})
 		}
 		graph = append(graph, map[string]any{"@type": "ItemList", "name": p.Title, "itemListElement": items})
 	}
 	if p.Kind == "store" {
-		brand := map[string]string{"@type": "Brand", "name": store.Name, "description": store.Description, "url": cfg.origin + p.Path}
+		brand := map[string]string{"@type": "Brand", "name": store.Name, "description": store.Description, "url": cfg.Origin + p.Path}
 		if store.ShopURL != "" {
 			brand["sameAs"] = store.ShopURL
 		}

@@ -30,6 +30,8 @@ jobs:
           /tmp/ploos-commerce help
           /tmp/ploos-commerce version
           /tmp/ploos-commerce merchant list | grep -Fx '[]'
+          if /tmp/ploos-commerce merchant readiness --json > "$RUNNER_TEMP/readiness.json"; then exit 1; fi
+          jq -e '.schema_version == 1 and any(.findings[]; .level == "BLOCKER")' "$RUNNER_TEMP/readiness.json"
           /tmp/ploos-commerce feeds list | grep -F '"store":"cattees"'
           COMMERCE_CATALOG_DB="$RUNNER_TEMP/test-catalog.sqlite3" /tmp/ploos-commerce products stats | grep -Fx '[]'
           if /tmp/ploos-commerce invalid; then exit 1; fi
@@ -51,6 +53,8 @@ jobs:
           curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent --show-error http://127.0.0.1:18084/healthz
           docker exec ploos-portal ploos-commerce products stats | grep -Fx '[]'
           curl --fail --silent --show-error http://127.0.0.1:18084/stores/backswing | grep -F 'BackSwing'
+          curl --fail --silent --show-error http://127.0.0.1:18084/readyz | grep -Fx 'ready'
+          curl --fail --silent --show-error http://127.0.0.1:18084/terms | grep -F 'sprd.net AG'
           curl --fail --silent --show-error http://127.0.0.1:18084/products | grep -F 'No products found'
           curl --fail --silent --show-error http://127.0.0.1:18084/sitemaps/products.xml | grep -F '<sitemapindex'
           curl --fail --silent --show-error http://127.0.0.1:18084/assets/branding/ploos-commerce.png -o /tmp/portal-logo.png

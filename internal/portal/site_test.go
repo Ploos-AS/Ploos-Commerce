@@ -3,6 +3,7 @@ package portal
 import (
 	"context"
 	"encoding/xml"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -32,7 +33,7 @@ func TestPublicPages(t *testing.T) {
 	paths := map[string]string{
 		"/": "Merchandise for what you’re into.", "/stores": "Our Stores",
 		"/collections": "Animals &amp; prehistory", "/about": "Ploos AS",
-		"/shopping-and-delivery": "sprd.net AG", "/returns-and-refunds": "order number",
+		"/shopping-and-delivery": "Payment", "/returns-and-refunds": "order number",
 		"/contact": "Order support", "/privacy": "Ploos AS operates this portal",
 		"/stores/backswing": "BackSwing", "/stores/freshteez": "FreshTeez",
 		"/stores/divesite": "DiveSite", "/stores/hackshop": "HackShop",
@@ -69,7 +70,7 @@ func TestSitemapAndAssets(t *testing.T) {
 	if err := xml.Unmarshal(r.Body.Bytes(), &sitemap); err != nil {
 		t.Fatal(err)
 	}
-	if r.Code != 200 || len(sitemap.URLs) != 18 {
+	if r.Code != 200 || len(sitemap.URLs) != 19 {
 		t.Fatalf("status %d, sitemap URLs %d", r.Code, len(sitemap.URLs))
 	}
 	seen := make(map[string]bool)
@@ -139,5 +140,94 @@ func TestCatalogSummaries(t *testing.T) {
 	}
 	if body := request(h, http.MethodGet, "/stores/dogtees").Body.String(); strings.Contains(body, "3730 product entries") {
 		t.Fatal("store displayed another store's count")
+	}
+}
+
+func TestMerchantInformation(t *testing.T) {
+	h := testPortal(t, map[string]string{
+		"PORTAL_CONTACT_EMAIL":        "commerce@example.test",
+		"PORTAL_PRIVACY_EMAIL":        "privacy@example.test",
+		"PORTAL_LOG_RETENTION":        "72h",
+		"MICROSOFT_SITE_VERIFICATION": "ms-token",
+		"META_SITE_VERIFICATION":      "meta-token",
+		"STORE_CATTEES_URL":           "https://shop.example.test/",
+		"STORE_CATTEES_SELLER":        "sprd.net AG",
+		"STORE_CATTEES_TERMS_URL":     "https://shop.example.test/terms",
+	})
+	for path, want := range map[string][]string{
+		"/":                      {`name="msvalidate.01" content="ms-token"`, `name="facebook-domain-verification" content="meta-token"`},
+		"/about":                 {"931 173 723", "Nedre Høgåsen 2", "sprd.net AG", "Brønnøysund"},
+		"/contact":               {"commerce@example.test", "order confirmation", "931 173 723"},
+		"/privacy":               {"privacy@example.test", "72h", "Spreadshirt privacy notice"},
+		"/stores":                {"contractual seller", "Checkout, delivery and order support"},
+		"/stores/cattees":        {"Sold by sprd.net AG", "https://shop.example.test/terms"},
+		"/terms":                 {"sprd.net AG", "Spreadshirt, Inc.", "contractual seller"},
+		"/shopping-and-delivery": {"Payment", "does not take payments", "Shipping and delivery"},
+		"/returns-and-refunds":   {"seller handles returns", "order number"},
+	} {
+		r := request(h, http.MethodGet, path)
+		if r.Code != 200 {
+			t.Fatalf("%s: %d", path, r.Code)
+		}
+		for _, fragment := range want {
+			if !strings.Contains(r.Body.String(), fragment) {
+				t.Errorf("%s missing %q", path, fragment)
+			}
+		}
+	}
+}
+
+func TestLaunchConfigurationValidation(t *testing.T) {
+	for _, env := range []map[string]string{
+		{"PORTAL_ORIGIN": "http://commerce.ploos.no"},
+		{"PORTAL_CONTACT_EMAIL": "Sales <commerce@example.test>"},
+		{"PORTAL_PRIVACY_EMAIL": "bad"},
+		{"PORTAL_LOG_RETENTION": "tomorrow"},
+		{"META_SITE_VERIFICATION": "token\nwith-break"},
+		{"MICROSOFT_SITE_VERIFICATION": strings.Repeat("x", 257)},
+	} {
+		if _, err := LoadSiteSettings(func(key string) string { return env[key] }); err == nil {
+			t.Errorf("accepted invalid settings: %v", env)
+		}
+	}
+	env := map[string]string{
+		"STORE_CATTEES_URL":       "https://shop.example.test/",
+		"STORE_CATTEES_SELLER":    "Ploos AS",
+		"STORE_CATTEES_TERMS_URL": "https://shop.example.test/terms",
+	}
+	if _, err := LoadStores(func(key string) string { return env[key] }); err == nil {
+		t.Fatal("accepted the portal operator as the configured Spreadshop seller")
+	}
+	entries := InspectStores(func(key string) string { return env[key] })
+	if len(entries) != 9 {
+		t.Fatalf("inspect returned %d stores", len(entries))
+	}
+}
+
+type brokenSummaries struct{}
+
+func (brokenSummaries) Summaries(context.Context) ([]CatalogSummary, error) {
+	return nil, errors.New("fixture unavailable")
+}
+
+func TestReadinessEndpoint(t *testing.T) {
+	assets := fstest.MapFS{"branding/ploos-commerce.png": {Data: []byte("logo")}}
+	for _, tc := range []struct {
+		source CatalogSummaries
+		want   int
+	}{
+		{nil, 200}, {summaryFixture{}, 200}, {brokenSummaries{}, 503},
+	} {
+		h, err := NewWithSummaries(func(string) string { return "" }, assets, tc.source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ready := request(h, http.MethodGet, "/readyz")
+		if ready.Code != tc.want || ready.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("readiness: status %d, want %d", ready.Code, tc.want)
+		}
+		if r := request(h, http.MethodGet, "/healthz"); r.Code != 200 {
+			t.Fatal("dependency failure changed liveness")
+		}
 	}
 }

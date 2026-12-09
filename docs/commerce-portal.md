@@ -22,8 +22,12 @@ Open `http://localhost:8080`. The configured HTTPS production origin is used for
 | `PORTAL_ORIGIN` | `https://commerce.ploos.no`. Set to the HTTPS origin for another environment. |
 | `PORTAL_CATALOG_MAX_AGE` | `48h`. Catalog snapshots older than this threshold are marked stale. |
 | `PORTAL_CONTACT_EMAIL` | Optional verified Ploos AS address for portal inquiries. |
+| `PORTAL_PRIVACY_EMAIL` | Optional verified privacy inbox. Defaults to the commerce contact inbox. |
+| `PORTAL_LOG_RETENTION` | Optional verified request log retention as a Go duration. |
 | `GOOGLE_SITE_VERIFICATION` | Optional Google verification tag content. |
 | `PINTEREST_SITE_VERIFICATION` | Optional Pinterest verification tag content. |
+| `MICROSOFT_SITE_VERIFICATION` | Optional Bing Webmaster Tools verification tag content. |
+| `META_SITE_VERIFICATION` | Optional Meta domain verification tag content. |
 | `STORE_<SLUG>_URL` | Verified HTTPS storefront URL. |
 | `STORE_<SLUG>_SELLER` | Exact seller name from the storefront’s customer terms. |
 | `STORE_<SLUG>_TERMS_URL` | Verified HTTPS link to the storefront’s customer terms. |
@@ -75,6 +79,8 @@ English is the only published locale. Store identifiers, configuration keys and 
 
 ## Launch checklist
 
+See the [production launch runbook](production-launch.md) for readiness diagnostics, platform requirements, Caddy, Ploos Deploy, scheduled workers and recovery.
+
 - [ ] Confirm DNS for `commerce.ploos.no`, Caddy routing, TLS certificates and public health checks in the approved environment.
 - [ ] Verify all nine storefronts and record the seller and customer terms for each. Check purchase links against the storefront and market.
 - [ ] Confirm the contact inbox and required Ploos AS legal disclosures. Have the operator review privacy wording against access logs, processors, retention and applicable requirements.
@@ -83,5 +89,7 @@ English is the only published locale. Store identifiers, configuration keys and 
 - [ ] Provision and back up the shared catalog directory. Run an initial import, check `feeds status` and portal freshness, then configure a schedule and monitor failed or stale stores.
 - [ ] Check the canonical origin, site and product sitemaps, robots rules and Product, Offer and BreadcrumbList markup after proxy configuration. Review filters, variants, mobile and keyboard navigation.
 - [ ] Confirm product links and seller attribution per storefront, verify that stale prices are labeled, and compare a sample of current variants with live storefronts before merchant submission.
+- [ ] Run `ploos-commerce merchant readiness` and resolve launch blockers for the intended profile. After proxy activation, run with `--live` from outside the host.
+- [ ] Review the Ploos Deploy plan and production ingress, confirm resource limits and test restoration of the matched catalog backup.
 - [ ] Approve the release, image digest and rollback target through Ploos infrastructure before any production deployment.
 - [ ] Validate each merchant profile locally, confirm domain and seller authorization with the platform, and review excluded rows and sample storefronts before enabling a public feed. Confirm endpoint freshness, timestamps and counts after scheduling exports.

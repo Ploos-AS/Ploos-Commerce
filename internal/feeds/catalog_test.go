@@ -166,7 +166,7 @@ func TestPublicCatalog(t *testing.T) {
 	replaceProducts(t, db, catalogFixture(t, "dogtees"), time.Now().Add(-80*time.Hour))
 
 	home := getCatalog(t, h, "/", 200)
-	assertCatalogText(t, home, "Featured products", "Featured brands", "Recently imported", "Shop by category", "Themed collections", "Spreadshop handles production")
+	assertCatalogText(t, home, "Featured products", "Featured brands", "Recently imported", "Shop by category", "Themed collections", "Purchases take place on Spreadshop")
 	assertCatalogText(t, getCatalog(t, h, "/stores/cattees", 200), "Browse CatTees products", "Cat &amp; Moon")
 	assertCatalogText(t, getCatalog(t, h, "/stores/cattees/products", 200), "CatTees products", keyPath, "249.00 NOK")
 	query := url.Values{"q": {"moOn"}, "category": {products[0].GoogleProductCategory}, "brand": {"cattees"}, "currency": {"NOK"}, "min": {"200"}, "max": {"250"}, "sort": {"price-asc"}}

@@ -71,3 +71,19 @@ func TestMerchantCLIWithoutConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestReadinessCommandFormats(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"merchant", "readiness"}, "BLOCKER"},
+		{[]string{"merchant", "readiness", "--json"}, `"level":"BLOCKER"`},
+	} {
+		var out bytes.Buffer
+		err := RunContext(t.Context(), tc.args, &out, func(string) string { return "" })
+		if err == nil || !strings.Contains(out.String(), tc.want) {
+			t.Fatalf("output=%s err=%v", out.String(), err)
+		}
+	}
+}

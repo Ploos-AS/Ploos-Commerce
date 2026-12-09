@@ -17,6 +17,8 @@
 <meta property="og:image:alt" content="Ploos Commerce logo">{{end}}
 {{if .Google}}<meta name="google-site-verification" content="{{.Google}}">{{end}}
 {{if .Pinterest}}<meta name="p:domain_verify" content="{{.Pinterest}}">{{end}}
+{{if .Microsoft}}<meta name="msvalidate.01" content="{{.Microsoft}}">{{end}}
+{{if .Meta}}<meta name="facebook-domain-verification" content="{{.Meta}}">{{end}}
 <link rel="stylesheet" href="/assets/site.css">
 <script type="application/ld+json">{{.Schema}}</script>
 </head>
@@ -47,7 +49,7 @@
     {{if .CategoryLinks}}<section><h2>Shop by category</h2><ul class="local-links">{{range .CategoryLinks}}<li><a href="{{.Path}}">{{.Label}}</a></li>{{end}}</ul></section>{{end}}
     <section><h2>Themed collections</h2><ul class="local-links">{{range .Collections}}<li><a href="/collections#{{.ID}}">{{.Name}}</a></li>{{end}}</ul></section>
     {{if .Recent}}<section><h2>Recently imported</h2>{{template "catalog-cards" .Recent}}</section>{{end}}
-    <section><h2>Shopping and fulfillment</h2><p>Ploos AS operates the Ploos Commerce brands. The Spreadshirt entity named in each storefront’s customer terms sells the products. Spreadshop handles production, shipping and order support.</p><a href="/shopping-and-delivery">How ordering works</a></section>
+    <section><h2>Shopping and fulfillment</h2><p>Ploos AS runs the brands and publishes their merchandise here. Purchases take place on Spreadshop. The seller named at checkout handles the order through Spreadshop, from payment to delivery and support.</p><a href="/shopping-and-delivery">How ordering works</a></section>
     <section><h2>Our Stores</h2>{{template "cards" .Stores}}</section>
   </div>
 {{else}}
@@ -60,7 +62,8 @@
     {{else if eq .Kind "detail"}}
       {{template "catalog-detail" .}}
     {{else if eq .Kind "stores"}}
-      <p class="intro">Find original apparel and themed merchandise across our nine specialty brands.</p>
+      <p class="intro">Browse apparel and themed merchandise from nine Ploos AS brands.</p>
+      <p>Each linked store profile identifies the contractual seller and its terms. Checkout, delivery and order support are provided through Spreadshop.</p>
       {{template "cards" .Stores}}
       {{template "catalog-summaries" .}}
     {{else if eq .Kind "store"}}
@@ -111,31 +114,63 @@
 </ul></section>{{end}}
 {{end}}
 
-{{define "information"}}
-{{if eq .Kind "about"}}
-<p>Ploos Commerce is the merchandise and physical-product business of Ploos AS. We operate specialty brands for interests ranging from golf and diving to computing, animals and Norwegian humor.</p>
-<p>Ploos AS operates this portal and manages the store brands. Spreadshop provides the storefront and handles print-on-demand production, packing, shipping and order support. The Spreadshirt entity identified in the storefront’s customer terms is the seller.</p>
-{{else if eq .Kind "shopping"}}
-<p>Choose a brand from <a href="/stores">Our Stores</a> and follow its storefront link when available. Basket, payment and order confirmation are handled in the Spreadshop storefront.</p>
-<p>Spreadshop handles production and delivery. Check the storefront checkout for shipping options, charges and estimates for your destination. The seller and terms are listed on each linked store profile and in the storefront.</p>
-<h2>Customer terms</h2>
-<p>Spreadshirt publishes customer terms for its <a href="https://service.spreadshirt.com/hc/en-gb/articles/115000991325-Terms-Conditions">European storefronts (sprd.net AG)</a> and <a href="https://service.spreadshirt.com/hc/en-us/articles/115000991325-Terms-Conditions">North American storefronts (Spreadshirt, Inc.)</a>. Check the terms linked from the storefront where you order.</p>
-{{else if eq .Kind "returns"}}
-<p>For a return, exchange or refund, use the support link in the storefront where you placed the order or the contact details in your order confirmation. Keep your order number handy.</p>
-<p>The seller’s customer terms and storefront return information explain the applicable process, deadlines and conditions. See <a href="/shopping-and-delivery">Shopping and Delivery</a> for information on finding the terms.</p>
-{{else if eq .Kind "contact"}}
-<h2>Order support</h2>
-<p>For delivery, returns and other order questions, use the support details in your Spreadshop order confirmation or visit the <a href="https://service.spreadshirt.com/">Spreadshirt Shop Help Center</a>.</p>
-<h2>Ploos Commerce inquiries</h2>
-{{if .Email}}<p>Email <a href="mailto:{{.Email}}">{{.Email}}</a> for questions about Ploos Commerce or its brands.</p>
-{{else}}<p>A direct contact address for Ploos Commerce is currently unavailable.</p>{{end}}
-{{else if eq .Kind "privacy"}}
-<p>Ploos AS operates this portal. The portal serves public pages and uses no accounts, forms, tracking scripts or cookies. The server and hosting infrastructure may process connection and request details to deliver and protect the service.</p>
-<p>Product images may load from the image host listed in the store feed. When you follow a shop link, the destination’s privacy notice covers its handling of your information. This includes information you supply when ordering or contacting the seller about an order.</p>
-{{if .Email}}<p>For privacy questions about this portal, email <a href="mailto:{{.Email}}">{{.Email}}</a>.</p>{{end}}
-{{end}}
+{{define "company-details"}}
+<address>
+  <strong>{{.Company.Name}}</strong><br>
+  {{.Company.Address}}<br>
+  Organisation number {{.Company.Number}}
+</address>
+<p><a href="{{.Company.Register}}">Company record in the Brønnøysund Register Centre</a></p>
 {{end}}
 
+{{define "information"}}
+{{if eq .Kind "about"}}
+<p>Ploos Commerce is the merchandise and physical-product discovery portal of Ploos AS. We manage the brands and designs and publish their apparel and merchandise here.</p>
+<p>Spreadshop provides the storefront and handles checkout, print-on-demand production, shipping and order support. The contractual seller is the entity named in the storefront’s customer terms. For storefronts covered by the European Spreadshirt terms, that entity is sprd.net AG, trading as Spreadshirt.</p>
+<h2>Portal operator</h2>
+{{template "company-details" .}}
+<p><a href="/contact">Contact Ploos Commerce</a></p>
+{{else if eq .Kind "shopping"}}
+<h2>Placing an order</h2>
+<p>Choose a product and follow its shop link to the Spreadshop storefront. Check the variant, price and currency there before ordering. The storefront shows the contractual seller and sends the order confirmation.</p>
+<h2>Payment</h2>
+<p>Enter payment details only at the storefront checkout. Available payment methods and the final total are shown there. Ploos Commerce does not take payments or collect card details.</p>
+<h2>Shipping and delivery</h2>
+<p>Spreadshop handles production and delivery. Check the checkout for shipping methods, costs and delivery estimates for your address. For tracking or delivery questions, use the order confirmation and the storefront’s support link.</p>
+<p><a href="https://service.spreadshirt.com/hc/no/articles/115000993925-Leveringstid-fraktkostnader">Spreadshirt shipping guidance for Norway</a></p>
+<p><a href="/terms">Find the seller and purchase terms</a></p>
+{{else if eq .Kind "returns"}}
+<p>The seller handles returns, exchanges and refunds through Spreadshop. Use the return or support link in the order or shipping confirmation and check the applicable terms before sending an item back.</p>
+<p>Keep your order number handy. Eligibility, deadlines, return costs and refund options are explained by the seller and depend on the order and applicable rights.</p>
+<p><a href="https://service.spreadshirt.com/hc/no/articles/115000984869-Bytte-og-retur">Spreadshirt returns guidance for Norway</a></p>
+<p><a href="/terms">Find the seller and purchase terms</a></p>
+{{else if eq .Kind "contact"}}
+<h2>Ploos Commerce inquiries</h2>
+<p>Contact Ploos AS for portal, brand or design inquiries.</p>
+{{if .Email}}<p>Email <a href="mailto:{{.Email}}">{{.Email}}</a>.</p>{{end}}
+{{template "company-details" .}}
+<h2>Order support</h2>
+<p>For delivery, payment, product problems or returns, use the support details in your order confirmation. For Norwegian storefronts, see the <a href="https://service.spreadshirt.com/hc/no">Spreadshirt Shop Help Center</a>. For other markets, follow the help link in the storefront where you ordered.</p>
+{{else if eq .Kind "privacy"}}
+<p>Ploos AS operates this portal. It serves public pages without accounts, checkout, contact forms, tracking scripts or cookies. The server and hosting infrastructure may process connection and request details to deliver and protect the service.</p>
+{{if .LogRetention}}<p>The configured retention period for portal request logs is {{.LogRetention}}.</p>{{end}}
+<p>Product images may load from an external image host that receives the request from your browser. When you visit a storefront, consult its privacy notice for how it handles browsing, checkout, payment and order information.</p>
+<p><a href="https://service.spreadshirt.com/hc/no/articles/115000978409-Personopplysninger">Spreadshirt privacy notice for Norwegian storefronts</a></p>
+<h2>Privacy contact</h2>
+{{if .PrivacyEmail}}<p>For privacy questions about this portal, email <a href="mailto:{{.PrivacyEmail}}">{{.PrivacyEmail}}</a>.</p>{{else}}<p>For privacy questions about this portal, use the postal address on the <a href="/contact">contact page</a>.</p>{{end}}
+{{else if eq .Kind "terms"}}
+<h2>Portal and storefronts</h2>
+<p>Ploos AS runs Ploos Commerce as a discovery portal for its brands and designs. You place orders and pay in the linked Spreadshop storefront. The purchase contract is with the seller named in that storefront’s customer terms.</p>
+<h2>Customer terms</h2>
+<p>For European Spreadshirt storefronts governed by the European terms, the contractual seller is sprd.net AG. Spreadshirt, Inc. is identified in the North American customer terms. Check the storefront and order confirmation for the terms that apply to your purchase.</p>
+<ul>
+  <li><a href="https://service.spreadshirt.com/hc/no/articles/115000991325-Betingelser-vilk%C3%A5r">Sprd.net AG customer terms in Norwegian</a></li>
+  <li><a href="https://service.spreadshirt.com/hc/en-gb/articles/115000991325-Terms-Conditions">European customer terms in English</a></li>
+  <li><a href="https://service.spreadshirt.com/hc/en-us/articles/115000991325-Terms-Conditions">North American customer terms in English</a></li>
+</ul>
+<p>Go to <a href="/stores">Our Stores</a> for each configured storefront’s seller and terms.</p>
+{{end}}
+{{end}}
 
 {{define "catalog-summaries"}}
 {{if .Summaries}}<section class="group">
