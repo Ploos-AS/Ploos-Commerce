@@ -9,3 +9,5 @@ See the [Spreadshop feed importer guide](docs/spreadshop-feeds.md) for feed conf
 See the [product catalog guide](docs/product-catalog.md) for storefront behavior, URL conventions, search and SEO.
 
 See the [merchant feed exporter guide](docs/merchant-feeds.md) for profile configuration, publishing and platform setup.
+
+See the [production launch runbook](docs/production-launch.md) for merchant readiness, Ploos Deploy, scheduling and recovery.

@@ -1,0 +1,8 @@
+commerce.ploos.no {
+	encode zstd gzip
+	reverse_proxy commerce-portal:8080 {
+		health_uri /readyz
+		health_interval 15s
+		health_timeout 3s
+	}
+}

@@ -157,6 +157,15 @@ func (r *boundedReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// ValidateSource checks feed URL scope without making a network request.
+func (f *Fetcher) ValidateSource(store portal.Store) error {
+	u, err := url.Parse(store.FeedURL)
+	if err != nil {
+		return &ImportError{Code: "untrusted_url", Message: "invalid feed URL"}
+	}
+	return f.validateURL(u)
+}
+
 func (f *Fetcher) Fetch(ctx context.Context, store portal.Store) ([]portal.Product, error) {
 	u, err := url.Parse(store.FeedURL)
 	if err != nil {

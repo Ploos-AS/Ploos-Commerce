@@ -11,7 +11,7 @@ var registry = []Store{
 	{Slug: "freshteez", Name: "FreshTeez", Group: "Art & humor", Description: "Creative apparel built around original designs."},
 	{Slug: "divesite", Name: "DiveSite", Group: "Sport & outdoors", Description: "Merchandise inspired by scuba diving and underwater life."},
 	{Slug: "hackshop", Name: "HackShop", Group: "Tech & imagination", Description: "Computing, programming, hacking culture and retrocomputing."},
-	{Slug: "cacotopia", Name: "Cacotopia", Group: "Tech & imagination", Description: "Science fiction, dystopian worlds and futurism."},
+	{Slug: "cacotopia", Name: "Cacotopia", Group: "Tech & imagination", Description: "Science fiction, dystopian worlds and futuristic designs."},
 	{Slug: "cattees", Name: "CatTees", Group: "Animals & prehistory", Description: "Cat-themed merchandise for people who love cats."},
 	{Slug: "dogtees", Name: "DogTees", Group: "Animals & prehistory", Description: "Dog-themed merchandise for people who love dogs."},
 	{Slug: "dinotees", Name: "DinoTees", Group: "Animals & prehistory", Description: "Dinosaur-themed merchandise inspired by prehistoric life."},

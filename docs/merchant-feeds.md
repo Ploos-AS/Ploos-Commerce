@@ -80,3 +80,5 @@ Local checks cover the feed syntax and supported item attributes. Review account
 | Generic JSON | Consume the versioned JSON document from the configured endpoint. It includes market, generation time, source freshness, brand, seller, terms and grouped item entries. |
 
 Product links point straight to the verified Spreadshop product pages. The Commerce Portal is a discovery site operated by Ploos AS, while the configured Spreadshirt entity is the contractual seller. Use that identity in the merchant account or coordinate with the seller when the platform requires a seller-managed account. The portal’s host can serve feed files. Its domain verification does not establish ownership of the Spreadshop storefront, permission to sell through a platform, or eligibility for merchant listings. Use the [launch checklist](commerce-portal.md#launch-checklist) before enabling a public export.
+
+Use the [launch readiness report and production runbook](production-launch.md) to review seller, domain and catalog findings before publishing.

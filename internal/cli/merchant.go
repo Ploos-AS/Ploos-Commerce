@@ -14,6 +14,7 @@ import (
 const merchantUsage = `Usage:
   ploos-commerce merchant list
   ploos-commerce merchant diagnostics
+  ploos-commerce merchant readiness [--json] [--live] [--platform name]
   ploos-commerce merchant validate [platform/name|all]
   ploos-commerce merchant generate [platform/name|all]
 `
@@ -22,6 +23,9 @@ func runMerchant(ctx context.Context, args []string, out io.Writer, env func(str
 	if len(args) == 0 || (len(args) == 1 && (args[0] == "help" || args[0] == "--help")) {
 		_, err := fmt.Fprint(out, merchantUsage)
 		return err
+	}
+	if args[0] == "readiness" {
+		return runReadiness(ctx, args[1:], out, env)
 	}
 	cfg, err := merchant.Load(env)
 	if err != nil {

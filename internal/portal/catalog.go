@@ -72,6 +72,16 @@ func productPath(key ProductKey) string {
 	return "/products/" + key.Store + "/" + prefix + encodeProductID(key.ID)
 }
 
+// ProductVariantPath resolves the imported entry on its stable group page.
+func ProductVariantPath(p Product) string {
+	key := p.GroupKey()
+	base := productPath(key)
+	if key.Grouped {
+		return variantPath(base, p.ID, 1)
+	}
+	return base
+}
+
 func encodeProductID(id string) string { return base64.RawURLEncoding.EncodeToString([]byte(id)) }
 
 func decodeProductID(value string) (string, bool) {
@@ -95,6 +105,9 @@ func VerifiedProductURL(store Store, value string) string {
 	}
 	root := path.Clean("/" + strings.TrimPrefix(shop.Path, "/"))
 	targetPath := path.Clean("/" + strings.TrimPrefix(target.Path, "/"))
+	if targetPath == root && target.RawQuery == shop.RawQuery {
+		return ""
+	}
 	if root != "/" && targetPath != root && !strings.HasPrefix(targetPath, root+"/") {
 		return ""
 	}
@@ -466,7 +479,8 @@ func (c catalogWeb) home(ctx context.Context, view *pageView) {
 	}
 }
 
-func catalogMaxAge(getenv func(string) string) (time.Duration, error) {
+// CatalogMaxAge returns the configured limit for displaying current catalog data.
+func CatalogMaxAge(getenv func(string) string) (time.Duration, error) {
 	raw := getenv("PORTAL_CATALOG_MAX_AGE")
 	if raw == "" {
 		return 48 * time.Hour, nil
