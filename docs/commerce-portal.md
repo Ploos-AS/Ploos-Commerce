@@ -20,6 +20,7 @@ Open `http://localhost:8080`. The configured HTTPS production origin is used for
 | --- | --- |
 | `PORTAL_ADDR` | `:8080`. Keep port 8080 in the container so its health check works. |
 | `PORTAL_ORIGIN` | `https://commerce.ploos.no`. Set to the HTTPS origin for another environment. |
+| `PORTAL_CATALOG_MAX_AGE` | `48h`. Catalog snapshots older than this threshold are marked stale. |
 | `PORTAL_CONTACT_EMAIL` | Optional verified Ploos AS address for portal inquiries. |
 | `GOOGLE_SITE_VERIFICATION` | Optional Google verification tag content. |
 | `PINTEREST_SITE_VERIFICATION` | Optional Pinterest verification tag content. |
@@ -32,10 +33,10 @@ Set the storefront URL, seller and terms URL together. Until then, the store pag
 
 | Brand | Environment prefix | Pending details |
 | --- | --- | --- |
-| Backswing | `STORE_BACKSWING_` | Storefront, seller, customer terms, feed |
+| BackSwing | `STORE_BACKSWING_` | Storefront, seller, customer terms, feed |
 | FreshTeez | `STORE_FRESHTEEZ_` | Storefront, seller, customer terms, feed |
-| Divesite | `STORE_DIVESITE_` | Storefront, seller, customer terms, feed |
-| Hackshop | `STORE_HACKSHOP_` | Storefront, seller, customer terms, feed |
+| DiveSite | `STORE_DIVESITE_` | Storefront, seller, customer terms, feed |
+| HackShop | `STORE_HACKSHOP_` | Storefront, seller, customer terms, feed |
 | Cacotopia | `STORE_CACOTOPIA_` | Storefront, seller, customer terms, feed |
 | CatTees | `STORE_CATTEES_` | Storefront, seller, customer terms, feed |
 | DogTees | `STORE_DOGTEES_` | Storefront, seller, customer terms, feed |
@@ -60,9 +61,9 @@ Use [the Caddy example](../deploy/Caddyfile.example) with that loopback mapping.
 
 ## Product feed integration
 
-[The Spreadshop feed importer guide](spreadshop-feeds.md) covers source configuration, validation, scheduling and SQLite operations. The store registry owns feed URLs and store identity. Set `COMMERCE_CATALOG_DB` on the portal to show counts and the time of the last successful import on the directory and store pages. Product listing and detail queries are available to application code. The public portal currently shows catalog summaries.
+[The Spreadshop feed importer guide](spreadshop-feeds.md) covers source configuration, validation, scheduling and SQLite operations. The store registry owns feed URLs and store identity. Set `COMMERCE_CATALOG_DB` on the portal to enable product browsing, search, listings and detail pages. Directory and store pages show counts and the time of the last successful import. See the [product catalog architecture and SEO guide](product-catalog.md) for routes, grouping, offer safeguards and SQLite query behavior.
 
-Before enabling product listings or merchant submissions, validate permissions, prices, stock, images and destination URLs against each live storefront. The current structured data describes the site, operator, portfolio and store brands.
+Before enabling storefront purchase links or merchant submissions, validate permissions, prices, stock, images and destination URLs against each live storefront. Product pages publish Offer markup for fresh, valid entries with a verified storefront destination and seller.
 
 ## Localization
 
@@ -76,5 +77,6 @@ English is the only published locale. Store identifiers, configuration keys and 
 - [ ] Verify domain ownership in the relevant merchant or discovery accounts. Review eligibility and destination-domain rules before submitting a product catalog.
 - [ ] Configure the verified feeds and explicitly allowlist each source and approved redirect host. Run `ploos-commerce feeds validate`, check entry and group counts, and compare sample prices and stock with each live storefront.
 - [ ] Provision and back up the shared catalog directory. Run an initial import, check `feeds status` and portal freshness, then configure a schedule and monitor failed or stale stores.
-- [ ] Check the canonical origin, sitemap, robots rules and structured data after proxy configuration. Review mobile and keyboard navigation.
+- [ ] Check the canonical origin, site and product sitemaps, robots rules and Product, Offer and BreadcrumbList markup after proxy configuration. Review filters, variants, mobile and keyboard navigation.
+- [ ] Confirm product links and seller attribution per storefront, verify that stale prices are labeled, and compare a sample of current variants with live storefronts before merchant submission.
 - [ ] Approve the release, image digest and rollback target through Ploos infrastructure before any production deployment.

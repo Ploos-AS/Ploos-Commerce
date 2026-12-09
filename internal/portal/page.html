@@ -6,13 +6,15 @@
 <title>{{.Title}} | Ploos Commerce</title>
 <meta name="description" content="{{.Description}}">
 <link rel="canonical" href="{{.Canonical}}">
-<meta property="og:type" content="website">
+{{if .NoIndex}}<meta name="robots" content="noindex,follow">{{end}}
+<meta property="og:type" content="{{if eq .Kind "detail"}}product{{else}}website{{end}}">
 <meta property="og:site_name" content="Ploos Commerce">
 <meta property="og:title" content="{{.Title}} | Ploos Commerce">
 <meta property="og:description" content="{{.Description}}">
 <meta property="og:url" content="{{.Canonical}}">
-<meta property="og:image" content="{{.Logo}}">
-<meta property="og:image:alt" content="Ploos Commerce logo">
+{{if .Detail.Card.Image}}<meta property="og:image" content="{{.Detail.Card.Image}}">
+<meta property="og:image:alt" content="{{.Detail.Card.Title}}">{{else}}<meta property="og:image" content="{{.Logo}}">
+<meta property="og:image:alt" content="Ploos Commerce logo">{{end}}
 {{if .Google}}<meta name="google-site-verification" content="{{.Google}}">{{end}}
 {{if .Pinterest}}<meta name="p:domain_verify" content="{{.Pinterest}}">{{end}}
 <link rel="stylesheet" href="/assets/site.css">
@@ -32,18 +34,32 @@
     <div class="wrap hero-grid">
       <div>
         <h1>Merchandise for what you’re into.</h1>
-        <p>Explore specialty stores from Ploos Commerce, the Ploos AS business for merchandise and physical products. Order through our storefronts in cooperation with Spreadshop.</p>
-        <a class="button" href="/stores">Explore our stores</a>
+        <p>Explore specialty stores from Ploos Commerce, the Ploos AS business for merchandise and physical products. Shop apparel, gifts and themed merchandise from our specialty brands.</p>
+        <a class="button" href="/products">Browse products</a>
+        <a class="hero-link" href="/stores">Explore our stores</a>
       </div>
       <img class="hero-logo" src="/assets/branding/ploos-commerce.png" width="1254" height="1254" alt="Ploos Commerce">
     </div>
   </section>
-  <section class="wrap section"><h2>Our Stores</h2>{{template "cards" .Stores}}</section>
+  <div class="wrap section home-groups">
+    {{if .Featured}}<section><h2>Featured products</h2>{{template "catalog-cards" .Featured}}</section>{{end}}
+    {{if .FeaturedBrands}}<section><h2>Featured brands</h2>{{template "cards" .FeaturedBrands}}</section>{{end}}
+    {{if .CategoryLinks}}<section><h2>Shop by category</h2><ul class="local-links">{{range .CategoryLinks}}<li><a href="{{.Path}}">{{.Label}}</a></li>{{end}}</ul></section>{{end}}
+    <section><h2>Themed collections</h2><ul class="local-links">{{range .Collections}}<li><a href="/collections#{{.ID}}">{{.Name}}</a></li>{{end}}</ul></section>
+    {{if .Recent}}<section><h2>Recently imported</h2>{{template "catalog-cards" .Recent}}</section>{{end}}
+    <section><h2>Shopping and fulfillment</h2><p>Ploos AS operates the Ploos Commerce brands. The Spreadshirt entity named in each storefront’s customer terms sells the products. Spreadshop handles production, shipping and order support.</p><a href="/shopping-and-delivery">How ordering works</a></section>
+    <section><h2>Our Stores</h2>{{template "cards" .Stores}}</section>
+  </div>
 {{else}}
   <div class="wrap section">
     {{if eq .Kind "store"}}<a class="back" href="/stores">← Our Stores</a>{{end}}
+    {{if eq .Kind "detail"}}{{template "detail-crumbs" .Detail}}{{end}}
     <h1>{{.Title}}</h1>
-    {{if eq .Kind "stores"}}
+    {{if eq .Kind "catalog"}}
+      {{template "catalog-list" .}}
+    {{else if eq .Kind "detail"}}
+      {{template "catalog-detail" .}}
+    {{else if eq .Kind "stores"}}
       <p class="intro">Find original apparel and themed merchandise across our nine specialty brands.</p>
       {{template "cards" .Stores}}
       {{template "catalog-summaries" .}}
@@ -56,11 +72,16 @@
       {{else}}
         <p>The storefront link is currently unavailable.</p>
       {{end}}
+      <section class="group">
+        <h2>Products</h2>
+        {{if .StorePreview}}{{template "catalog-cards" .StorePreview}}{{end}}
+        <p><a href="/stores/{{.Store.Slug}}/products">Browse {{.Store.Name}} products</a></p>
+      </section>
       {{template "catalog-summaries" .}}
       {{template "products" .Products}}
     {{else if eq .Kind "collections"}}
       <p class="intro">Browse our stores by interest.</p>
-      {{range .Collections}}<section class="group"><h2>{{.Name}}</h2>{{template "cards" .Stores}}</section>{{end}}
+      {{range .Collections}}<section class="group" id="{{.ID}}"><h2>{{.Name}}</h2>{{template "cards" .Stores}}</section>{{end}}
       {{template "products" .Products}}
     {{else}}
       <div class="prose">{{template "information" .}}</div>
@@ -110,7 +131,7 @@
 {{else}}<p>A direct contact address for Ploos Commerce is currently unavailable.</p>{{end}}
 {{else if eq .Kind "privacy"}}
 <p>Ploos AS operates this portal. The portal serves public pages and uses no accounts, forms, tracking scripts or cookies. The server and hosting infrastructure may process connection and request details to deliver and protect the service.</p>
-<p>When you follow a shop link, the destination’s privacy notice covers its handling of your information. This includes information you supply when ordering or contacting the seller about an order.</p>
+<p>Product images may load from the image host listed in the store feed. When you follow a shop link, the destination’s privacy notice covers its handling of your information. This includes information you supply when ordering or contacting the seller about an order.</p>
 {{if .Email}}<p>For privacy questions about this portal, email <a href="mailto:{{.Email}}">{{.Email}}</a>.</p>{{end}}
 {{end}}
 {{end}}

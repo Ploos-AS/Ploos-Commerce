@@ -1,0 +1,101 @@
+{{define "catalog-cards"}}
+<ul class="cards product-cards">
+  {{range .}}<li class="card catalog-card">
+    <a class="product-card-link" href="{{.Href}}">
+      {{template "catalog-image" .}}
+      <div class="catalog-card-body">
+        <span class="category">{{.StoreName}}</span>
+        <strong>{{.Title}}</strong>
+        {{template "catalog-price" .}}
+      </div>
+    </a>
+    {{if .Purchase}}<a class="card-purchase" href="{{.Purchase}}">Shop at {{.StoreName}}<span class="sr-only"> – {{.Title}}</span></a>{{end}}
+  </li>{{end}}
+</ul>
+{{end}}
+
+{{define "catalog-image"}}
+<div class="catalog-image">
+  {{if .Image}}<img src="{{.Image}}" alt="{{.Title}}{{if .Color}} in {{.Color}}{{end}}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="480" height="480">
+  {{else}}<span>Image unavailable</span>{{end}}
+</div>
+{{end}}
+
+{{define "catalog-price"}}
+  {{if .ShowPrice}}<span class="price">{{if .Stale}}<span class="price-note">Last imported price</span> {{end}}{{.Price}} {{.Currency}}</span>{{else}}<span>Price unavailable</span>{{end}}
+  <span class="stock">{{if .Stale}}Last reported: {{end}}{{.Stock}}</span>
+{{end}}
+
+{{define "catalog-list"}}
+<p class="intro">{{.Description}}</p>
+<form class="product-filters" action="{{.Listing.Action}}" method="get" role="search" aria-label="Search and filter products">
+  <label class="search-input">Search products
+    <input type="search" name="q" value="{{.Listing.Query.Search}}" maxlength="160" placeholder="Search merchandise">
+  </label>
+  {{if not .Store.Slug}}<label>Brand <select name="brand"><option value="">All brands</option>
+    {{range .Stores}}<option value="{{.Slug}}"{{if eq $.Listing.Query.Store .Slug}} selected{{end}}>{{.Name}}</option>{{end}}
+  </select></label>{{end}}
+  <label>Category <select name="category"><option value="">All categories</option>
+    {{range .Listing.Facets.Categories}}<option value="{{.}}"{{if eq $.Listing.Query.Category .}} selected{{end}}>{{.}}</option>{{end}}
+  </select></label>
+  <label>Currency <select name="currency"><option value="">All currencies</option>
+    {{range .Listing.Facets.Currencies}}<option value="{{.}}"{{if eq $.Listing.Query.Currency .}} selected{{end}}>{{.}}</option>{{end}}
+  </select></label>
+  <label>Minimum price <input name="min" value="{{.Listing.Min}}" inputmode="decimal" maxlength="24"></label>
+  <label>Maximum price <input name="max" value="{{.Listing.Max}}" inputmode="decimal" maxlength="24"></label>
+  <label>Sort by <select name="sort">
+    <option value="title"{{if eq .Listing.Query.Sort "title"}} selected{{end}}>Title</option>
+    <option value="recent"{{if eq .Listing.Query.Sort "recent"}} selected{{end}}>Most recently imported</option>
+    <option value="price-asc"{{if eq .Listing.Query.Sort "price-asc"}} selected{{end}}>Price, low to high</option>
+    <option value="price-desc"{{if eq .Listing.Query.Sort "price-desc"}} selected{{end}}>Price, high to low</option>
+  </select></label>
+  <div class="filter-actions"><button class="button" type="submit">Apply</button><a href="{{.Listing.Action}}">Clear filters</a></div>
+</form>
+{{if .Listing.Error}}<p role="alert">{{.Listing.Error}}</p>
+{{else if .Listing.Cards}}{{template "catalog-cards" .Listing.Cards}}
+{{else}}<p>No products found. Try a different search or browse another brand.</p>{{end}}
+{{if or .Listing.Previous .Listing.Next}}<nav class="pagination" aria-label="Product pages"><ul>
+  {{if .Listing.Previous}}<li><a href="{{.Listing.Previous}}" rel="prev">Previous page</a></li>{{end}}
+  <li aria-current="page">Page {{.Listing.Page}}</li>
+  {{if .Listing.Next}}<li><a href="{{.Listing.Next}}" rel="next">Next page</a></li>{{end}}
+</ul></nav>{{end}}
+{{end}}
+
+{{define "detail-crumbs"}}
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol>{{range .Breadcrumbs}}
+  <li>{{if eq .Path $.Card.Href}}<span aria-current="page">{{.Label}}</span>{{else}}<a href="{{.Path}}">{{.Label}}</a>{{end}}</li>
+{{end}}</ol></nav>
+{{end}}
+
+{{define "catalog-detail"}}
+  <div class="product-detail">
+    {{template "catalog-image" .Detail.Card}}
+    <div class="product-info">
+      <a href="/stores/{{.Store.Slug}}/products">{{.Store.Name}}</a>
+      <p class="product-description">{{.Detail.Card.Description}}</p>
+      {{if .Detail.Card.GoogleProductCategory}}<p>{{.Detail.Card.GoogleProductCategory}}</p>{{end}}
+      <p class="detail-price">{{template "catalog-price" .Detail.Card}}</p>
+      {{if .Detail.Card.Stale}}<p class="notice">This catalog snapshot is stale. Check the storefront for current pricing and availability.</p>{{end}}
+      {{if .Detail.Card.Purchase}}
+        <a class="button" href="{{.Detail.Card.Purchase}}">Shop at {{.Store.Name}}</a>
+        <p>Sold by {{.Store.Seller}}. Production and delivery are handled through Spreadshop. Check the storefront for the latest price, stock and sizes.</p>
+      {{else}}<p>The purchase link for this listing is unavailable.</p>{{end}}
+    </div>
+  </div>
+  {{if .Detail.Colors}}<section class="group"><h2>Colors in the feed</h2>
+    <ul class="local-links">{{range .Detail.Colors}}<li>{{.}}</li>{{end}}</ul>
+  </section>{{end}}
+  {{if .Detail.Variants}}<section class="group"><h2>Variants in the feed</h2>
+    <p>Check the storefront for all available sizes and options.</p>
+    <ul class="variant-grid">{{range .Detail.Variants}}<li{{if .Selected}} class="selected-variant"{{end}}>
+      <a href="{{.Href}}"{{if .Selected}} aria-current="true"{{end}}>{{template "catalog-image" .}}<strong>{{.Label}}</strong></a>
+      {{template "catalog-price" .}}
+      {{if .Purchase}}<a href="{{.Purchase}}">Shop at {{.StoreName}}<span class="sr-only"> – {{.Label}}</span></a>{{end}}
+    </li>{{end}}</ul>
+    {{if or .Detail.Previous .Detail.Next}}<nav class="pagination" aria-label="Variant pages"><ul>
+      {{if .Detail.Previous}}<li><a href="{{.Detail.Previous}}">Previous variants</a></li>{{end}}
+      {{if .Detail.Next}}<li><a href="{{.Detail.Next}}">More variants</a></li>{{end}}
+    </ul></nav>{{end}}
+  </section>{{end}}
+  {{if .Detail.Related}}<section class="group"><h2>Related products</h2>{{template "catalog-cards" .Detail.Related}}</section>{{end}}
+{{end}}

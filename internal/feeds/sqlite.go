@@ -70,7 +70,12 @@ func migrate(ctx context.Context, db *sql.DB) error {
 		if _, err := tx.ExecContext(ctx, schemaV1); err != nil {
 			return err
 		}
+		fallthrough
 	case 1:
+		if _, err := tx.ExecContext(ctx, schemaV2); err != nil {
+			return err
+		}
+	case 2:
 	default:
 		return fmt.Errorf("unsupported catalog schema version %d", version)
 	}
@@ -117,6 +122,9 @@ func (d *Database) replace(ctx context.Context, report Report, products []portal
 		if _, err := stmt.ExecContext(ctx, product.StoreSlug, product.ID, product.ItemGroupID, string(payload)); err != nil {
 			return err
 		}
+	}
+	if _, err := tx.ExecContext(ctx, refreshCatalog, report.Store); err != nil {
+		return err
 	}
 	if err := writeReport(ctx, tx, report); err != nil {
 		return err

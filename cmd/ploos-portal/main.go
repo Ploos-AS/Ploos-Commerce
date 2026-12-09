@@ -18,16 +18,16 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	var summaries portal.CatalogSummaries
+	var catalog portal.ProductCatalog
 	if path := os.Getenv("COMMERCE_CATALOG_DB"); path != "" {
 		db, err := feeds.Open(ctx, path)
 		if err != nil {
 			log.Fatal(err)
 		}
 		defer db.Close()
-		summaries = db
+		catalog = db
 	}
-	handler, err := portal.NewWithSummaries(os.Getenv, os.DirFS("assets"), summaries)
+	handler, err := portal.NewWithProductCatalog(os.Getenv, os.DirFS("assets"), catalog)
 	if err != nil {
 		log.Fatal(err)
 	}
