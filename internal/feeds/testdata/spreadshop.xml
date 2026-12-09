@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>Fixture shop</title>
+    <item>
+      <g:id>shirt-black</g:id>
+      <g:item_group_id>shirt</g:item_group_id>
+      <title>Cat &amp; Moon</title>
+      <description><![CDATA[Cat motif for a T-shirt.]]></description>
+      <link>https://store.example.test/shirt-black</link>
+      <g:image_link>https://img.example.test/black.png</g:image_link>
+      <g:availability>in stock</g:availability>
+      <g:price>249.00 NOK</g:price>
+      <g:google_product_category>Apparel &amp; Accessories &gt; Clothing</g:google_product_category>
+      <g:color>Black</g:color>
+      <g:size>M</g:size>
+      <g:gender>unisex</g:gender>
+      <g:age_group>adult</g:age_group>
+      <g:condition>new</g:condition>
+    </item>
+    <item>
+      <g:id>shirt-white</g:id>
+      <g:item_group_id>shirt</g:item_group_id>
+      <g:title>Cat &amp; Moon</g:title>
+      <g:description>Cat motif for a T-shirt.</g:description>
+      <g:link>https://store.example.test/shirt-white</g:link>
+      <g:image_link>https://img.example.test/white.png</g:image_link>
+      <g:availability>out_of_stock</g:availability>
+      <g:price>23.50 EUR</g:price>
+      <g:color>White</g:color>
+    </item>
+  </channel>
+</rss>

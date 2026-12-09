@@ -1,14 +1,18 @@
 FROM golang:1.26-alpine AS build
 WORKDIR /src
-COPY go.mod ./
-COPY cmd/ploos-portal ./cmd/ploos-portal
-COPY internal/portal ./internal/portal
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ploos-portal ./cmd/ploos-portal
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd ./cmd
+COPY internal ./internal
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ploos-portal ./cmd/ploos-portal \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ploos-commerce ./cmd/ploos-commerce
 
 FROM alpine:3.23
-RUN addgroup -S portal && adduser -S -G portal portal
+RUN apk add --no-cache ca-certificates \
+ && addgroup -S portal && adduser -S -G portal portal \
+ && mkdir /catalog && chown portal:portal /catalog
 WORKDIR /app
-COPY --from=build /ploos-portal /usr/local/bin/ploos-portal
+COPY --from=build /ploos-portal /ploos-commerce /usr/local/bin/
 COPY assets/branding/ploos-commerce.png assets/branding/ploos-commerce.png
 USER portal
 EXPOSE 8080

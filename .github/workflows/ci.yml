@@ -29,6 +29,8 @@ jobs:
         run: |
           /tmp/ploos-commerce help
           /tmp/ploos-commerce version
+          /tmp/ploos-commerce feeds list | grep -F '"store":"cattees"'
+          COMMERCE_CATALOG_DB="$RUNNER_TEMP/test-catalog.sqlite3" /tmp/ploos-commerce products stats | grep -Fx '[]'
           if /tmp/ploos-commerce invalid; then exit 1; fi
       - name: Vulnerability scan
         run: |
@@ -42,10 +44,11 @@ jobs:
       - run: docker build -t ploos-portal:ci .
       - name: Smoke test portal container
         run: |
-          docker run --detach --name ploos-portal -p 127.0.0.1:18084:8080 ploos-portal:ci
+          docker run --detach --name ploos-portal -e COMMERCE_CATALOG_DB=/catalog/ci.sqlite3 -p 127.0.0.1:18084:8080 ploos-portal:ci
           trap 'docker logs ploos-portal; docker rm -f ploos-portal' EXIT
           test "$(docker exec ploos-portal id -u)" -ne 0
           curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent --show-error http://127.0.0.1:18084/healthz
+          docker exec ploos-portal ploos-commerce products stats | grep -Fx '[]'
           curl --fail --silent --show-error http://127.0.0.1:18084/stores/backswing | grep -F 'Backswing'
           curl --fail --silent --show-error http://127.0.0.1:18084/assets/branding/ploos-commerce.png -o /tmp/portal-logo.png
           cmp /tmp/portal-logo.png assets/branding/ploos-commerce.png

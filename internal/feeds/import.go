@@ -1,0 +1,100 @@
+package feeds
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/Ploos-AS/Ploos-Commerce/internal/portal"
+)
+
+var errSuperseded = errors.New("a more recent catalog was already imported")
+
+type Report struct {
+	Store      string         `json:"store"`
+	Outcome    string         `json:"outcome"`
+	StartedAt  time.Time      `json:"started_at"`
+	FinishedAt time.Time      `json:"finished_at"`
+	Attempts   int            `json:"attempts"`
+	Count      int            `json:"product_count"`
+	GroupCount int            `json:"item_group_count"`
+	Currencies map[string]int `json:"currencies,omitempty"`
+	Error      *ImportError   `json:"error,omitempty"`
+}
+
+type Engine struct {
+	Fetcher  *Fetcher
+	DB       *Database
+	Attempts int
+	backoff  time.Duration
+}
+
+// Run fetches and validates a snapshot. Validate-only runs leave SQLite untouched.
+func (e Engine) Run(ctx context.Context, store portal.Store, validateOnly bool) (Report, error) {
+	report := Report{Store: store.Slug, StartedAt: time.Now().UTC(), Outcome: "failed"}
+	var products []portal.Product
+	var err error
+	delay := e.backoff
+	if delay == 0 {
+		delay = time.Second
+	}
+	for report.Attempts < max(1, e.Attempts) {
+		report.Attempts++
+		products, err = e.Fetcher.Fetch(ctx, store)
+		var failure *ImportError
+		if !errors.As(err, &failure) || !failure.retry || report.Attempts >= e.Attempts {
+			break
+		}
+		timer := time.NewTimer(delay)
+		select {
+		case <-timer.C:
+			delay *= 2
+		case <-ctx.Done():
+			timer.Stop()
+		}
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	report.FinishedAt = time.Now().UTC()
+	if err == nil {
+		report.Currencies = map[string]int{}
+		groups := map[string]bool{}
+		for _, product := range products {
+			report.Currencies[product.Currency]++
+			if product.ItemGroupID != "" {
+				groups[product.ItemGroupID] = true
+			}
+		}
+		report.Count, report.GroupCount = len(products), len(groups)
+		report.Outcome = "validated"
+		if validateOnly {
+			return report, nil
+		}
+		report.Outcome = "imported"
+		err = e.DB.replace(ctx, report, products)
+		if err == nil {
+			return report, nil
+		}
+		if errors.Is(err, errSuperseded) {
+			report.Outcome = "superseded"
+			return report, nil
+		}
+		report.Outcome = "failed"
+	}
+	switch {
+	case ctx.Err() != nil:
+		report.Error = &ImportError{Code: "cancelled", Message: "import was cancelled"}
+	case errors.As(err, &report.Error):
+	default:
+		report.Error = &ImportError{Code: "database", Message: "could not commit the catalog snapshot"}
+	}
+	if !validateOnly {
+		statusCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if statusErr := writeReport(statusCtx, e.DB.db, report); statusErr != nil {
+			return report, errors.Join(report.Error, errors.New("could not persist import status"))
+		}
+	}
+	return report, report.Error
+}

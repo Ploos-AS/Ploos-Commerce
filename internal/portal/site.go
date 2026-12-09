@@ -50,12 +50,23 @@ type pageView struct {
 	Collections                                     []collection
 	Products                                        []productView
 	Schema                                          map[string]any
+	Summaries                                       []CatalogSummary
+	StoreNames                                      map[string]string
 }
 
 func storePath(s Store) string { return "/stores/" + s.Slug }
 
 // New builds the public HTTP handler. A nil catalog leaves product listings disabled.
 func New(getenv func(string) string, assets fs.FS, catalog Catalog) (http.Handler, error) {
+	return newHandler(getenv, assets, catalog, nil)
+}
+
+// NewWithSummaries exposes catalog freshness without loading every product.
+func NewWithSummaries(getenv func(string) string, assets fs.FS, summaries CatalogSummaries) (http.Handler, error) {
+	return newHandler(getenv, assets, nil, summaries)
+}
+
+func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summaries CatalogSummaries) (http.Handler, error) {
 	cfg, err := loadConfig(getenv)
 	if err != nil {
 		return nil, err
@@ -116,6 +127,19 @@ func New(getenv func(string) string, assets fs.FS, catalog Catalog) (http.Handle
 				Navigation: []link{{"/stores", "Our Stores"}, {"/collections", "Collections"}, {"/about", "About"}},
 				Footer:     []link{{"/shopping-and-delivery", "Shopping and Delivery"}, {"/returns-and-refunds", "Returns and Refunds"}, {"/contact", "Contact"}, {"/privacy", "Privacy Policy"}},
 				Store:      s, Stores: cfg.stores, Collections: groups, Schema: structuredData(cfg, p, s, logoPath),
+			}
+			if summaries != nil && (p.Kind == "store" || p.Kind == "stores") {
+				snapshots, err := summaries.Summaries(r.Context())
+				if err != nil {
+					log.Print("portal catalog summaries unavailable")
+				} else {
+					view.StoreNames = storeNames
+					for _, snapshot := range snapshots {
+						if _, ok := storeNames[snapshot.StoreSlug]; ok && (s.Slug == "" || s.Slug == snapshot.StoreSlug) {
+							view.Summaries = append(view.Summaries, snapshot)
+						}
+					}
+				}
 			}
 			if catalog != nil && (p.Kind == "collections" || p.Kind == "store") {
 				products, err := catalog.Products(r.Context(), s.Slug)

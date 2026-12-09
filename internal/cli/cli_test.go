@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -12,8 +14,8 @@ func TestRun(t *testing.T) {
 		want string
 		fail bool
 	}{
-		{"default", nil, "Usage: ploos-commerce <help|version>\n", false},
-		{"help", []string{"--help"}, "Usage: ploos-commerce <help|version>\n", false},
+		{"default", nil, "Usage: ploos-commerce <help|version|feeds|products>\n", false},
+		{"help", []string{"--help"}, "Usage: ploos-commerce <help|version|feeds|products>\n", false},
 		{"version", []string{"version"}, Version + "\n", false},
 		{"invalid", []string{"publish"}, "", true},
 		{"extra", []string{"version", "extra"}, "", true},
@@ -23,6 +25,34 @@ func TestRun(t *testing.T) {
 			err := Run(tc.args, &out)
 			if (err != nil) != tc.fail || out.String() != tc.want {
 				t.Fatalf("output=%q error=%v", out.String(), err)
+			}
+		})
+	}
+}
+
+func TestCatalogCommands(t *testing.T) {
+	env := map[string]string{
+		"COMMERCE_CATALOG_DB":    filepath.Join(t.TempDir(), "catalog.sqlite3"),
+		"STORE_CATTEES_FEED_URL": "https://store.example.test/feed?key=private",
+	}
+	for _, tc := range []struct {
+		args []string
+		want string
+		fail bool
+	}{
+		{[]string{"feeds", "list"}, `"store":"cattees","configured":true,"host":"store.example.test"`, false},
+		{[]string{"feeds", "status"}, `"last_attempts":[],"catalogs":[]`, false},
+		{[]string{"products", "list", "--store", "cattees"}, "[]", false},
+		{[]string{"products", "stats"}, "[]", false},
+		{[]string{"products", "list", "--store", "unknown"}, "", true},
+		{[]string{"feeds", "schedule"}, "", true},
+		{[]string{"feeds", "validate", "cattees"}, `"code":"untrusted_url"`, true},
+	} {
+		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+			var out bytes.Buffer
+			err := RunContext(t.Context(), tc.args, &out, func(key string) string { return env[key] })
+			if (err != nil) != tc.fail || !strings.Contains(out.String(), tc.want) || strings.Contains(out.String(), "key=private") {
+				t.Fatalf("output=%q, error=%v", out.String(), err)
 			}
 		})
 	}

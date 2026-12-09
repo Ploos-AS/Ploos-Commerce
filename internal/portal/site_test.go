@@ -1,12 +1,14 @@
 package portal
 
 import (
+	"context"
 	"encoding/xml"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 )
 
 func testPortal(t *testing.T, env map[string]string) http.Handler {
@@ -112,5 +114,30 @@ func TestVerifiedStoreConfiguration(t *testing.T) {
 		if _, err := loadConfig(func(key string) string { return env[key] }); err == nil {
 			t.Errorf("accepted invalid configuration %v", env)
 		}
+	}
+}
+
+type summaryFixture []CatalogSummary
+
+func (s summaryFixture) Summaries(context.Context) ([]CatalogSummary, error) { return s, nil }
+
+func TestCatalogSummaries(t *testing.T) {
+	assets := fstest.MapFS{"branding/ploos-commerce.png": {Data: []byte("logo")}}
+	h, err := NewWithSummaries(func(string) string { return "" }, assets, summaryFixture{
+		{StoreSlug: "cattees", Count: 3730, ImportedAt: time.Date(2026, 12, 9, 8, 0, 0, 0, time.UTC)},
+		{StoreSlug: "unknown", Count: 42, ImportedAt: time.Now()},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/stores", "/stores/cattees"} {
+		body := request(h, http.MethodGet, path).Body.String()
+		if !strings.Contains(body, "3730 product entries") || !strings.Contains(body, "2026-12-09T08:00:00Z") ||
+			strings.Contains(body, "42 product entries") {
+			t.Fatalf("incorrect catalog summary on %s", path)
+		}
+	}
+	if body := request(h, http.MethodGet, "/stores/dogtees").Body.String(); strings.Contains(body, "3730 product entries") {
+		t.Fatal("store displayed another store's count")
 	}
 }
