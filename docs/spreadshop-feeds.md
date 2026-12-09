@@ -60,3 +60,5 @@ Use a writable directory on a local filesystem that supports SQLite locking. Mou
 - **Stale catalog**. Compare the last attempt with the last successful import in `feeds status`. Verify the worker is running and both processes use the same database path and have access to its directory.
 
 CI uses local XML fixtures and simulated HTTP responses. It does not request store feeds.
+
+The [separate live CatTees qualification](production-qualification.md#acceptance-test-commands) uses two live imports with disposable storage. It is excluded from CI.

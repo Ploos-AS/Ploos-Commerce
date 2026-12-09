@@ -1,0 +1,10 @@
+{
+  "nano_cpus": 1000000000,
+  "memory_bytes": 402653184,
+  "pids_limit": 128,
+  "restart": "unless-stopped",
+  "stop_timeout_seconds": 30,
+  "log_driver": "local",
+  "log_max_size": "10m",
+  "log_max_files": "3"
+}

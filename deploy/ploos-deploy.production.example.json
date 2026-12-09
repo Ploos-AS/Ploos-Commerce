@@ -4,9 +4,21 @@
   "services": {
     "commerce-portal": {
       "image": "ghcr.io/ploos-as/ploos-commerce@sha256:0000000000000000000000000000000000000000000000000000000000000000",
-      "networks": ["frontend"],
-      "mounts": [{"type": "volume", "source": "catalog", "target": "/catalog"}],
-      "health": {"probe": "wget-http", "port": 8080, "path": "/readyz"},
+      "networks": [
+        "frontend"
+      ],
+      "mounts": [
+        {
+          "type": "volume",
+          "source": "catalog",
+          "target": "/catalog"
+        }
+      ],
+      "health": {
+        "probe": "wget-http",
+        "port": 8080,
+        "path": "/readyz"
+      },
       "environment": {
         "PORTAL_ORIGIN": "https://commerce.ploos.no",
         "COMMERCE_CATALOG_DB": "/catalog/commerce.sqlite3",
@@ -16,18 +28,11 @@
     }
   },
   "networks": {
-    "frontend": {"external_proxy": "ploos-commerce-proxy"}
+    "frontend": {
+      "external_proxy": "ploos-commerce-proxy"
+    }
   },
-  "volumes": ["catalog"],
-  "ingress": [{
-    "schema_version": 1,
-    "service": "commerce-portal",
-    "internal_service_port": 8080,
-    "requested_hostname": "commerce.ploos.no",
-    "network": "frontend",
-    "access_scope": "public",
-    "tls_required": true,
-    "route_owner": "ploos-edge",
-    "approval_required": true
-  }]
+  "volumes": [
+    "catalog"
+  ]
 }

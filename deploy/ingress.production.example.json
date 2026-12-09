@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "service": "commerce-portal",
+  "internal_service_port": 8080,
+  "requested_hostname": "commerce.ploos.no",
+  "network": "frontend",
+  "access_scope": "public",
+  "tls_required": true,
+  "route_owner": "ploos-edge",
+  "approval_required": true
+}

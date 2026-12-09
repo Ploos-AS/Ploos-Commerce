@@ -8,11 +8,14 @@ Wants=network-online.target
 Type=simple
 EnvironmentFile=/etc/ploos-commerce/worker-runtime.env
 ExecStartPre=/usr/bin/docker volume inspect ${COMMERCE_CATALOG_VOLUME}
-ExecStart=/usr/bin/docker run --rm --init --pull=never --name ploos-commerce-feeds --env-file /etc/ploos-commerce/worker.env --mount type=volume,src=${COMMERCE_CATALOG_VOLUME},dst=/catalog --cpus=1 --memory=512m --memory-swap=512m --pids-limit=128 --security-opt=no-new-privileges --entrypoint /usr/local/bin/ploos-commerce ${COMMERCE_IMAGE} feeds schedule
-ExecStop=/usr/bin/docker stop --time 30 ploos-commerce-feeds
+ExecStart=/usr/bin/docker run --rm --init --pull=never --stop-timeout=45 --log-driver=none --name ploos-commerce-feeds --env-file /etc/ploos-commerce/worker.env --mount type=volume,src=${COMMERCE_CATALOG_VOLUME},dst=/catalog --cpus=1 --memory=512m --memory-swap=512m --pids-limit=128 --security-opt=no-new-privileges --entrypoint /usr/local/bin/ploos-commerce ${COMMERCE_IMAGE} feeds schedule
+ExecStop=/usr/bin/docker stop --time 45 ploos-commerce-feeds
 Restart=on-failure
 RestartSec=30s
-TimeoutStopSec=45s
+TimeoutStopSec=55s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ploos-commerce-feeds
 
 [Install]
 WantedBy=multi-user.target

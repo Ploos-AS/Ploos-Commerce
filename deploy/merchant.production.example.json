@@ -1,0 +1,17 @@
+{
+  "directory": "/catalog/merchant",
+  "base_path": "/feeds",
+  "max_age": "24h",
+  "brands": {
+    "backswing": {"enabled": false},
+    "freshteez": {"enabled": false},
+    "divesite": {"enabled": false},
+    "hackshop": {"enabled": false},
+    "cacotopia": {"enabled": false},
+    "cattees": {"enabled": false},
+    "dogtees": {"enabled": false},
+    "dinotees": {"enabled": false},
+    "funshirt": {"enabled": false}
+  },
+  "feeds": []
+}
