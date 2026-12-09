@@ -46,6 +46,7 @@
     {{if eq .Kind "stores"}}
       <p class="intro">Find original apparel and themed merchandise across our nine specialty brands.</p>
       {{template "cards" .Stores}}
+      {{template "catalog-summaries" .}}
     {{else if eq .Kind "store"}}
       <p class="intro">{{.Description}}</p>
       <p>{{.Store.Group}} · Ploos Commerce</p>
@@ -55,6 +56,7 @@
       {{else}}
         <p>The storefront link is currently unavailable.</p>
       {{end}}
+      {{template "catalog-summaries" .}}
       {{template "products" .Products}}
     {{else if eq .Kind "collections"}}
       <p class="intro">Browse our stores by interest.</p>
@@ -111,4 +113,14 @@
 <p>When you follow a shop link, the destination’s privacy notice covers its handling of your information. This includes information you supply when ordering or contacting the seller about an order.</p>
 {{if .Email}}<p>For privacy questions about this portal, email <a href="mailto:{{.Email}}">{{.Email}}</a>.</p>{{end}}
 {{end}}
+{{end}}
+
+
+{{define "catalog-summaries"}}
+{{if .Summaries}}<section class="group">
+  <h2>Catalog updates</h2>
+  <ul>{{range .Summaries}}
+    <li>{{index $.StoreNames .StoreSlug}} · {{.Count}} product entries · last updated <time datetime="{{.ImportedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.ImportedAt.Format "2 Jan 2006 15:04 MST"}}</time></li>
+  {{end}}</ul>
+</section>{{end}}
 {{end}}

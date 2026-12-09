@@ -4,7 +4,7 @@ The public portal at `https://commerce.ploos.no` is a Go HTTP application with s
 
 ## Run locally
 
-From the repository root with Go 1.23 or later:
+From the repository root with Go 1.26 or later:
 
 ```sh
 go run ./cmd/ploos-portal
@@ -60,9 +60,9 @@ Use [the Caddy example](../deploy/Caddyfile.example) with that loopback mapping.
 
 ## Product feed integration
 
-The registry owns the source URL and store identity. `portal.FeedDecoder` is the adapter boundary for the verified Spreadshop XML format. A future importer can retrieve the feed off the request path, enforce time and size limits, map and validate each listing, and publish a validated snapshot via `portal.Catalog`. The application currently passes a nil catalog. Store and collection views can render a supplied catalog’s titles, images, decimal prices, currency, availability, store attribution and direct links.
+[The Spreadshop feed importer guide](spreadshop-feeds.md) covers source configuration, validation, scheduling and SQLite operations. The store registry owns feed URLs and store identity. Set `COMMERCE_CATALOG_DB` on the portal to show counts and the time of the last successful import on the directory and store pages. Product listing and detail queries are available to application code. The public portal currently shows catalog summaries.
 
-Validate schema, store and variant IDs, currency, decimal precision, stock status, image rights and URLs, destination URLs, and freshness before publishing products. Compare fields with the checkout destination. Replace the snapshot only after successful validation and define expiry so stale prices and stock can be withheld. Product and offer markup and merchant feeds can be added once real data and platform requirements are verified. The current structured data describes the site, operator, portfolio and store brands.
+Before enabling product listings or merchant submissions, validate permissions, prices, stock, images and destination URLs against each live storefront. The current structured data describes the site, operator, portfolio and store brands.
 
 ## Localization
 
@@ -74,6 +74,7 @@ English is the only published locale. Store identifiers, configuration keys and 
 - [ ] Verify all nine storefronts and record the seller and customer terms for each. Check purchase links against the storefront and market.
 - [ ] Confirm the contact inbox and required Ploos AS legal disclosures. Have the operator review privacy wording against access logs, processors, retention and applicable requirements.
 - [ ] Verify domain ownership in the relevant merchant or discovery accounts. Review eligibility and destination-domain rules before submitting a product catalog.
-- [ ] Obtain representative XML feeds, confirm their schemas and permissions, run the feed validation described above, and compare sample prices and stock with live storefronts.
+- [ ] Configure the verified feeds and explicitly allowlist each source and approved redirect host. Run `ploos-commerce feeds validate`, check entry and group counts, and compare sample prices and stock with each live storefront.
+- [ ] Provision and back up the shared catalog directory. Run an initial import, check `feeds status` and portal freshness, then configure a schedule and monitor failed or stale stores.
 - [ ] Check the canonical origin, sitemap, robots rules and structured data after proxy configuration. Review mobile and keyboard navigation.
 - [ ] Approve the release, image digest and rollback target through Ploos infrastructure before any production deployment.
