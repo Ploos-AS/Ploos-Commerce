@@ -75,19 +75,11 @@ jobs:
           PLOOS_ACCEPT_DISPOSABLE: "1"
         run: bash scripts/qualification/acceptance.sh ploos-portal:ci
 
-      - name: Check out the qualified Ploos Deploy revision
-        uses: actions/checkout@v4
-        with:
-          repository: Ploos-AS/Ploos-Deploy
-          ref: 90c9ac1ece10675d6c9d5fa51c9a08eb77a0a17e
-          path: .ci-ploos-deploy
-          persist-credentials: false
       - name: Validate and run the production Compose configuration
         env:
           PLOOS_ACCEPT_DISPOSABLE: "1"
         run: |
-          (cd .ci-ploos-deploy && go build -trimpath -o "$RUNNER_TEMP/ploos-deploy" ./cmd/ploos-deploy)
           sudo apt-get update
           sudo apt-get install -y caddy
           sudo systemctl stop caddy
-          bash scripts/qualification/deployment.sh "$RUNNER_TEMP/ploos-deploy" ploos-portal:ci
+          bash scripts/qualification/deployment.sh --fixture ploos-portal:ci
