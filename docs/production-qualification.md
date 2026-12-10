@@ -4,7 +4,7 @@ Target domain is `commerce.ploos.no`. Proposed host is `forseti`, documented by 
 
 ## Render and review the configuration
 
-From a trusted checkout, copy the [production values example](../deploy/production-values.example.json) to a private working location. Fill in the reviewed image digest, the operator-selected host port (an integer from 1024 to 65535). Values also cover public contact and privacy information, website-verification tokens, and all store and feed settings. Leave unverified store values empty. The only supplied live feed is the CatTees source. The renderer reports missing store fields and refuses incomplete storefront tuples.
+From a trusted checkout, copy the [production values example](../deploy/production-values.example.json) to a private working location. Fill in the reviewed image digest and the operator-selected host port (an integer from 1024 to 65535). Values also cover public contact and privacy information, website-verification tokens, and all store and feed settings. Leave unverified store values empty. The only supplied live feed is the CatTees source. The renderer reports missing store fields and refuses incomplete storefront tuples.
 
 ```sh
 release_parent="$(mktemp -d)"
@@ -95,8 +95,19 @@ Prepare the exact proposed record with the approved edge destination. Use A and,
 
 The following commands are for the approved operator after a production execution path exists. Keep the image, manifest, Caddy site and runtime policy aligned with the reviewed release. Verify the actual existing volume name from the approved release, because the worker’s generated default is based on the reviewed Compose project name.
 
+Stage and verify the reviewed image digest. Confirm that the project identity is either unused or belongs to the recorded Commerce release. Set `host_port` to the reviewed value and use the same Compose files for each operation.
+
 ```sh
 docker image inspect "$approved_image" --format '{{.Id}} {{.Config.User}}'
+"${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 90
+"${compose[@]}" port commerce-portal 8080
+curl --fail --silent --show-error "http://127.0.0.1:$host_port/healthz"
+curl --fail --silent --show-error "http://127.0.0.1:$host_port/readyz"
+```
+
+Confirm Docker reports exactly `127.0.0.1:$host_port`. Verify the volume mounted at `/catalog` is the same one configured for the worker before installing or enabling it. On a first install, Compose creates the volume at startup.
+
+```sh
 docker volume inspect "$approved_catalog_volume"
 sudo install -d -m 0750 /etc/ploos-commerce
 sudo install -m 0640 "$release/worker.env" /etc/ploos-commerce/worker.env
@@ -105,17 +116,6 @@ sudo install -m 0644 deploy/ploos-commerce-feeds.service.example /etc/systemd/sy
 sudo systemd-analyze verify /etc/systemd/system/ploos-commerce-feeds.service
 sudo systemctl daemon-reload
 ```
-
-After lifecycle approval, stage and verify the reviewed image digest and ensure the project identity is unclaimed or belongs to the recorded Commerce release. Use the reviewed Compose files for all operations. Verify the named volume before enabling the worker.
-
-```sh
-"${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 90
-"${compose[@]}" port commerce-portal 8080
-curl --fail --silent --show-error "http://127.0.0.1:$host_port/healthz"
-curl --fail --silent --show-error "http://127.0.0.1:$host_port/readyz"
-```
-
-Set `host_port` in the shell to the same reviewed value used to render the files. Confirm Docker reports exactly `127.0.0.1:$host_port`.
 
 If exports are enabled, install the reviewed merchant config into the shared volume as the image’s non-root user. This initial-install command refuses to replace an existing config. Review subsequent updates and their effects on published feeds separately.
 
