@@ -58,8 +58,9 @@ def prepare(values, output):
     image = validate_token(values["image"], "image", r"[a-z0-9][a-z0-9./:_-]+@sha256:[a-f0-9]{64}")
     if image.endswith("0" * 64):
         raise ValueError("replace the sample image digest with the reviewed digest")
-    network = validate_token(values["proxy_network"], "proxy network", r"[a-z][a-z0-9-]{0,39}")
-    alias = validate_token(values["proxy_service_alias"], "proxy service alias", r"[a-z][a-z0-9-]{0,62}")
+    host_port = values["host_port"]
+    if type(host_port) is not int or not 1024 <= host_port <= 65535:
+        raise ValueError("host_port requires an integer between 1024 and 65535")
     interval = validate_token(values["feed_import_interval"], "feed import interval", r"[1-9][0-9]*(m|h)")
     extra = values["additional_trusted_feed_hosts"]
     if not isinstance(extra, list):
@@ -72,7 +73,6 @@ def prepare(values, output):
     manifest = load(DEPLOY / "ploos-deploy.production.example.json")
     service = manifest["services"]["commerce-portal"]
     service["image"] = image
-    manifest["networks"]["frontend"]["external_proxy"] = network
     env = service["environment"]
     missing = {}
     notes = []
@@ -134,24 +134,40 @@ def prepare(values, output):
     report = {
         "domain": "commerce.ploos.no",
         "production_deploy": "BLOCKER",
-        "reason": "Verified Ploos Deploy release supports production manifest planning only",
+        "reason": "Production requires approval of the operator-managed Compose and host Caddy lifecycle",
         "missing_store_fields": missing,
         "notes": notes,
     }
     output.mkdir(mode=0o700, parents=False, exist_ok=False)
-    ingress = load(DEPLOY / "ingress.production.example.json")
-    ingress["proxy_network_name"] = network
-    ingress["proxy_service_alias"] = alias
+    policy = load(DEPLOY / "portal-container-policy.json")
+    override = {
+        "networks": {"frontend": {"internal": False}},
+        "services": {
+            "commerce-portal": {
+                "ports": [{"host_ip": "127.0.0.1", "published": str(host_port), "target": 8080}],
+                "cpus": policy["nano_cpus"] / 1_000_000_000,
+                "mem_limit": policy["memory_bytes"],
+                "memswap_limit": policy["memory_bytes"],
+                "pids_limit": policy["pids_limit"],
+                "restart": policy["restart"],
+                "stop_grace_period": f"{policy['stop_timeout_seconds']}s",
+                "logging": {
+                    "driver": policy["log_driver"],
+                    "options": {"max-size": policy["log_max_size"], "max-file": policy["log_max_files"]},
+                },
+            }
+        }
+    }
     for name, doc in (
         ("commerce-production.json", manifest),
-        ("ingress-review.json", ingress),
+        ("compose.production.override.json", override),
         ("qualification.json", report),
     ):
         (output / name).write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for name, settings in (("worker.env", worker), ("worker-runtime.env", runtime)):
         (output / name).write_text("".join(f"{key}={value}\n" for key, value in settings.items()), encoding="utf-8")
     caddy = (DEPLOY / "Caddyfile.production.example").read_text(encoding="utf-8")
-    (output / "Caddyfile").write_text(caddy.replace("commerce-portal:8080", alias + ":8080"), encoding="utf-8")
+    (output / "Caddyfile").write_text(caddy.replace("{$COMMERCE_HOST_PORT}", str(host_port)), encoding="utf-8")
 
 
 def main():

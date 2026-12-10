@@ -59,9 +59,9 @@ docker run --rm -p 127.0.0.1:18084:8080 ploos-portal:local
 curl --fail http://127.0.0.1:18084/healthz
 ```
 
-Use [the Caddy example](../deploy/Caddyfile.example) with that loopback mapping. For a containerized Caddy, connect the proxy and portal to the approved external network and point Caddy at the portal’s network alias on port 8080.
+Use [the Caddy example](../deploy/Caddyfile.example) with that loopback mapping.
 
-[The Ploos Deploy example](../deploy/ploos-deploy.example.json) follows the version 1 multi-service manifest and uses a `wget-http` probe. Replace the sample digest and proxy network with approved values, add public settings as literal service `environment` entries, and run `ploos-deploy app plan` against the result. Use the actual network alias assigned by the reviewed Compose render for Caddy. Ploos Deploy execution is a guarded pilot capability. This repository’s CI builds and checks the image without publishing or deploying it.
+On Forseti, the Commerce Compose project owns its bridge network and named SQLite catalog volume. Host Caddy terminates TLS for `commerce.ploos.no` and forwards to a selected `127.0.0.1` port mapped to container port 8080. The production renderer supplies the matching loopback port and hard limits in a Compose override for the [Ploos Deploy v1 render](../deploy/ploos-deploy.production.example.json). The scheduled worker shares the catalog volume and has separate HTTPS egress for feed imports. See the [production qualification procedure](production-qualification.md) for review and activation gates.
 
 ## Product feed integration
 
@@ -94,4 +94,4 @@ See the [production launch runbook](production-launch.md) for readiness diagnost
 - [ ] Approve the release, image digest and rollback target through Ploos infrastructure before any production deployment.
 - [ ] Validate each merchant profile locally, confirm domain and seller authorization with the platform, and review excluded rows and sample storefronts before enabling a public feed. Confirm endpoint freshness, timestamps and counts after scheduling exports.
 - [ ] Run the disposable [production acceptance suite](production-qualification.md#acceptance-test-commands) and a target-host qualification on the approved runtime. Preserve the evidence with the [qualification report](qualification-report.md).
-- [ ] Complete the separate live CatTees qualification and review each storefront's missing configuration. Resolve the Ploos Deploy production execution blocker before any apply or DNS change.
+- [ ] Complete the separate live CatTees qualification and review each storefront's missing configuration. Approve the operator-managed Compose and host Caddy lifecycle before any apply or DNS change.

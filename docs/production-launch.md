@@ -33,9 +33,12 @@ The [merchant exporter guide](merchant-feeds.md) covers market configuration and
 
 ## Ploos Deploy and Caddy
 
-Use the [production manifest](../deploy/ploos-deploy.production.example.json) for plan and render review and the [separate ingress handoff](../deploy/ingress.production.example.json) for Edge. The merged Ploos Deploy release accepts external proxy networks for preview and rejects them in the disposable pilot executor. It also rejects ingress fields in a v1 application manifest. Production apply is blocked until a supported path is approved.
+Use the [production manifest](../deploy/ploos-deploy.production.example.json) with the pinned Ploos Deploy CLI for plan and render review. The Commerce runtime override publishes the operator-selected port on `127.0.0.1`, sets the [runtime policy](../deploy/portal-container-policy.json), and keeps the network owned by the Commerce project. The [host Caddy site](../deploy/Caddyfile.production.example) routes `commerce.ploos.no` to the same loopback port.
 
-The [production Caddy example](../deploy/Caddyfile.production.example) uses the internal service listener on port 8080. Verify the actual network alias and Edge listeners before using it. The portal runtime limits, restart and log policy are specified in the [runtime contract](../deploy/portal-container-policy.json) because the reviewed v1 release does not apply them. Check both endpoints before sending traffic. `/healthz` is liveness and `/readyz` checks that the configured SQLite catalog is readable.
+- [ ] Approve the Compose and host Caddy lifecycle on Forseti. Record the verified image, effective configuration, worker settings and last-known-good release.
+- [ ] Confirm Docker Engine 28 or newer, available capacity, an unallocated loopback port and the existing host Caddy listeners. Verify the effective port binding and both `/healthz` and `/readyz` before opening the Caddy route.
+- [ ] Verify persistent SQLite storage and the portal's non-root user, restart, log and resource policy. Rehearse backup, restore and rollback before activation.
+- [ ] Verify the scheduled worker on the same catalog, successful import and enabled export freshness, then validate public HTTPS and merchant readiness from outside the host.
 
 ## Scheduled worker
 
@@ -47,10 +50,10 @@ Use [the systemd service example](../deploy/ploos-commerce-feeds.service.example
 
 ## Backup, restore and rollback
 
-1. Record the current image digest, reviewed manifest, proxy configuration, worker configuration and volume identity. On the approved operator host, stop the scheduled worker with `sudo systemctl stop ploos-commerce-feeds.service` and use the approved lifecycle command to quiesce the portal before an offline volume backup. Back up the entire SQLite directory as a unit, including any WAL sidecars and the merchant configuration and artifacts. A single database file copied while a writer is active may omit committed data.
+1. Record the current image digest, reviewed manifest, proxy configuration, worker configuration and volume identity. On the approved operator host, stop the scheduled worker with `sudo systemctl stop ploos-commerce-feeds.service` and run `"${compose[@]}" stop commerce-portal` using the reviewed Compose files to quiesce the portal before an offline volume backup. Back up the entire SQLite directory as a unit, including any WAL sidecars and the merchant configuration and artifacts. A single database file copied while a writer is active may omit committed data.
 2. Store the backup off-host using the approved encrypted retention policy. Record its checksum and the exact application version. Keep the last known working deployment configuration.
 3. Test restores into an isolated volume. Verify checksum, volume ownership for the non-root image user, SQLite `PRAGMA integrity_check`, representative product detail and import status. Restart a disposable portal against that copy, check `/healthz` and `/readyz`, and regenerate exports before serving them if they are expired or the configuration changed.
-4. To roll back, stop feed writes and withdraw or switch the Caddy route. Restore the previously reviewed digest and configuration using the version’s approved release mechanism. If the older image cannot read the current schema, restore its matching pre-upgrade backup into a separate volume and attach the reviewed rollback volume. Preserve the upgraded data for investigation. Confirm health, public pages, seller links and feed freshness before switching traffic back and restarting the worker.
+4. To roll back, stop feed writes and withdraw or switch the Caddy route. Load the previously approved Compose files and reapply with `"${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 90`. Keep the recorded project name and retain its catalog volume. If the older image cannot read the current schema, restore its matching pre-upgrade backup into a separate volume and attach the reviewed rollback volume. Preserve the upgraded data for investigation. Confirm health, public pages, seller links and feed freshness before switching traffic back and restarting the worker.
 
 
 For an offline backup, the following uses an operator-approved, locally staged Alpine helper image. Set `helper_image` to its digest, `source_volume` to the reviewed volume name, and `backup_dir` to a writable absolute host path. Run only after stopping catalog writers and quiescing the portal.

@@ -4,7 +4,7 @@ Target domain is `commerce.ploos.no`. Proposed host is `forseti`, documented by 
 
 ## Render and review the configuration
 
-From a trusted checkout, copy the [production values example](../deploy/production-values.example.json) to a private working location. Fill in the reviewed image digest, an already-approved proxy network name, and the actual service alias on that network. Values also cover public contact and privacy information, website-verification tokens, and all store and feed settings. Leave unverified store values empty. The only supplied live feed is the CatTees source. The renderer reports missing store fields and refuses incomplete storefront tuples.
+From a trusted checkout, copy the [production values example](../deploy/production-values.example.json) to a private working location. Fill in the reviewed image digest, the operator-selected host port (an integer from 1024 to 65535). Values also cover public contact and privacy information, website-verification tokens, and all store and feed settings. Leave unverified store values empty. The only supplied live feed is the CatTees source. The renderer reports missing store fields and refuses incomplete storefront tuples.
 
 ```sh
 release_parent="$(mktemp -d)"
@@ -15,11 +15,11 @@ python3 -B scripts/qualification/prepare.py "$release_parent/values.json" "$rele
 jq . "$release/qualification.json"
 ```
 
-Output consists of the production plan input, a separate Edge ingress handoff, a Caddy candidate, the worker environment files and qualification findings. The [merchant configuration template](../deploy/merchant.production.example.json) starts with every brand disabled and no export profiles. Enable individual profiles after verifying source market, the contractual seller, the storefront domain and the applicable platform rules. The manifest environment is literal and is included in review output. Keep credentials out of it.
+Output consists of the production plan input, a Compose runtime override, a host Caddy candidate, the worker environment files and qualification findings. The [merchant configuration template](../deploy/merchant.production.example.json) starts with every brand disabled and no export profiles. Enable individual profiles after verifying source market, the contractual seller, the storefront domain and the applicable platform rules. The manifest environment is literal and is included in review output. Keep credentials out of it.
 
 ### Verified Ploos Deploy command boundary
 
-Ploos Deploy revision `90c9ac1ece10675d6c9d5fa51c9a08eb77a0a17e` was built from a clean archive of the merged source. It accepts the production manifest for `app plan` and checksum-verified `app render`. Its manifest rejects an `ingress` field and its pilot executor rejects external networks. Keep the [ingress handoff](../deploy/ingress.production.example.json) outside the Deploy manifest. The published plan reports `execution_supported: false`. The reviewed production commands stop after preview and drift checking. [CLI dispatcher](https://github.com/Ploos-AS/Ploos-Deploy/blob/90c9ac1ece10675d6c9d5fa51c9a08eb77a0a17e/internal/cli/application.go) · [Pilot scope](https://github.com/Ploos-AS/Ploos-Deploy/blob/90c9ac1ece10675d6c9d5fa51c9a08eb77a0a17e/docs/pilot-execution.md)
+Use the previously qualified Ploos Deploy revision `90c9ac1ece10675d6c9d5fa51c9a08eb77a0a17e`. Its v1 manifest describes the image, project-owned network, readiness and catalog volume. It renders the network as an isolated bridge. The Commerce override configures a project-owned bridge that supports loopback publication and supplies the runtime policy. V1 provides planning and rendering for production and a separate executor for dedicated disposable pilots. [Ploos Deploy manifest contract](https://github.com/Ploos-AS/Ploos-Deploy/blob/90c9ac1ece10675d6c9d5fa51c9a08eb77a0a17e/docs/multi-service.md)
 
 Use the trusted binary already installed for the qualification, and record its digest with the reviewed inputs:
 
@@ -32,16 +32,17 @@ review_sha="$(jq -er .review_sha256 "$release/plan.json")"
 "$deploy_bin" app render "$release/commerce-production.json" --expect-sha256 "$review_sha" > "$release/render.json"
 "$deploy_bin" app drift "$release/commerce-production.json" --expect-sha256 "$review_sha"
 jq -jr .compose "$release/render.json" > "$release/compose.json"
-jq -e '.plan.execution_supported == false' "$release/plan.json"
+printf '%s  %s\n' "$(jq -er .plan.compose_sha256 "$release/plan.json")" "$release/compose.json" | sha256sum -c
+compose=(docker compose -p ploos-app-ploos-commerce -f "$release/compose.json" -f "$release/compose.production.override.json")
+"${compose[@]}" config --format json > "$release/compose.effective.json"
 ```
 
-Initial production deployment through Ploos Deploy remains **blocked**. Obtain a reviewed Ploos Deploy release that can apply the external network and ingress, integrate the desired runtime policy, and observe and recover the resulting project. Verify the supported CLI against that release before authorising a production apply. Keep the checksum-verified preview intact.
+The pinned CLI cannot manage the production lifecycle with the loopback mapping and runtime limits. Production remains gated on approval of the operator-managed Compose and host Caddy workflow. Review and retain digests for the effective Compose configuration, override and Caddy site as well as the Ploos Deploy plan. Review the sole host binding, volume identity, image digest and limits before approving the release.
 
 For an explicitly provisioned, dedicated disposable Linux pilot, an operator can rehearse the current CLI’s actual `deploy`, `status`, `stop` and `start` commands with a separate internal-network manifest. This exercises pilot scope only. It does not exercise Forseti, Caddy ingress or public storefront egress. Use an already reviewed pilot directory, matching scope, Docker daemon ID and pilot label. Stage the exact image digest on that daemon before applying.
 
 ```sh
 jq '.name = "ploos-commerce-qualification"
-  | .networks.frontend = {}
   | del(.services["commerce-portal"].environment.MERCHANT_FEED_CONFIG)' \
   "$release/commerce-production.json" > "$release/pilot.json"
 "$deploy_bin" app plan "$release/pilot.json" > "$release/pilot-plan.json"
@@ -71,13 +72,12 @@ docker context show
 docker version
 docker compose version
 docker ps --format '{{.Names}} {{.Ports}}'
-docker network inspect "$approved_proxy_network"
 systemctl status caddy --no-pager
 systemctl cat caddy
 journalctl --disk-usage
 ```
 
-The portal listens on **8080 inside its container**. The reviewed production plan publishes zero host ports. Caddy needs an approved existing edge listener and a route on the shared network. Confirm the listener, Docker service aliases, firewall and certificate management on Forseti before activating anything. Do not add a second listener or use the local loopback Caddy example as a production port assignment. For an Edge-managed proxy use its actual site configuration and listener rules. [Ploos Edge host inspection](https://github.com/Ploos-AS/Ploos-Edge/blob/e57df91/docs/host-inspection.md)
+Select and record an unallocated TCP port after checking both the OS listeners and Docker mappings. Put that port in `host_port` before rendering. Repeat the check immediately before first startup and stop if Docker reports a bind conflict. Select and review a new port if needed. The portal listens on container port 8080. The runtime binds it only on `127.0.0.1`, and the generated site uses that same upstream. Verify that host Caddy owns the public HTTP and HTTPS listeners, can reach the loopback upstream, and has the expected firewall and certificate configuration. Require Docker Engine 28 or newer for localhost publication to be isolated from other machines on the same layer-2 segment.
 
 Confirm the authoritative DNS provider and edge destination with the operator. Inspect the current zone delegation and all existing records:
 
@@ -93,7 +93,7 @@ Prepare the exact proposed record with the approved edge destination. Use A and,
 
 ## Configuration installation and activation
 
-The following commands are for the approved operator after a production execution path exists. Keep the image, manifest, ingress, network and runtime policy aligned with the reviewed release. Verify the actual existing volume name from the approved release, because the worker’s generated default is based on the reviewed Compose project name.
+The following commands are for the approved operator after a production execution path exists. Keep the image, manifest, Caddy site and runtime policy aligned with the reviewed release. Verify the actual existing volume name from the approved release, because the worker’s generated default is based on the reviewed Compose project name.
 
 ```sh
 docker image inspect "$approved_image" --format '{{.Id}} {{.Config.User}}'
@@ -105,6 +105,17 @@ sudo install -m 0644 deploy/ploos-commerce-feeds.service.example /etc/systemd/sy
 sudo systemd-analyze verify /etc/systemd/system/ploos-commerce-feeds.service
 sudo systemctl daemon-reload
 ```
+
+After lifecycle approval, stage and verify the reviewed image digest and ensure the project identity is unclaimed or belongs to the recorded Commerce release. Use the reviewed Compose files for all operations. Verify the named volume before enabling the worker.
+
+```sh
+"${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 90
+"${compose[@]}" port commerce-portal 8080
+curl --fail --silent --show-error "http://127.0.0.1:$host_port/healthz"
+curl --fail --silent --show-error "http://127.0.0.1:$host_port/readyz"
+```
+
+Set `host_port` in the shell to the same reviewed value used to render the files. Confirm Docker reports exactly `127.0.0.1:$host_port`.
 
 If exports are enabled, install the reviewed merchant config into the shared volume as the image’s non-root user. This initial-install command refuses to replace an existing config. Review subsequent updates and their effects on published feeds separately.
 
@@ -147,7 +158,7 @@ The production values renderer places source trust settings in both runtime envi
 
 The [portal runtime policy](../deploy/portal-container-policy.json) specifies one CPU, a 384 MiB hard memory and swap ceiling, 128 process slots, restart unless explicitly stopped, and a 30-second stop timeout. The application drains HTTP requests for up to 10 seconds after SIGTERM. The worker has its own 512 MiB cap, a 45-second Docker stop budget, and systemd supervised restart. The portal health check is independent of checkout and merchant availability. The readiness check verifies access to the configured SQLite catalog.
 
-Ploos Deploy v1 does not express hard resource caps, restart settings, stop timeout or the per-container log driver. Verify these against the approved runtime before enabling ingress. The isolated acceptance suite applies them directly on its disposable Docker project. A Go memory target in the manifest is advisory. Logging defaults to the rotating Docker local driver for the portal, and the optional worker uses the systemd journal. Confirm host journal and proxy retention separately, and publish only verified request-log retention. Inspect after recreation:
+Ploos Deploy v1 does not express hard resource caps, restart settings, stop timeout or the per-container log driver. The generated Compose override applies these settings. Verify the running container against the runtime policy before enabling ingress. A Go memory target in the manifest is advisory. Logging defaults to the rotating Docker local driver for the portal, and the optional worker uses the systemd journal. Confirm host journal and proxy retention separately, and publish only verified request-log retention. Inspect after recreation:
 
 ```sh
 docker inspect "$approved_portal_container" | jq '.[0] | {
@@ -161,7 +172,7 @@ journalctl -u ploos-commerce-feeds.service --since today --no-pager
 
 ### Caddy and HTTPS
 
-Integrate the generated candidate route into the approved Edge configuration before validating the effective file. Confirm that Caddy is attached to the reviewed external network and resolves the observed upstream alias. Reload only the effective configuration and using the host’s documented reload method. For a host using the Caddy admin endpoint, the exact commands are:
+Integrate the generated site into the existing host Caddy configuration and validate the effective file. Confirm the loopback upstream responds before reloading with the host’s documented method. For a host using the Caddy admin endpoint, use these commands.
 
 ```sh
 caddy adapt --adapter caddyfile --config "$release/Caddyfile" --validate >/dev/null
@@ -174,9 +185,11 @@ curl --show-error --silent -I http://commerce.ploos.no/
 ploos-commerce merchant readiness --live --json
 ```
 
-If the host disables Caddy’s admin endpoint, use the approved Edge reload procedure. An HTTPS error or unexpected redirect blocks production traffic until resolved. Verify the configured DNS result externally and avoid using insecure TLS flags.
+If the host disables Caddy’s admin endpoint, use the approved host reload procedure. An HTTPS error or unexpected redirect blocks production traffic until resolved. Verify the configured DNS result externally and avoid using insecure TLS flags.
 
 ## Acceptance test commands
+
+Check the pinned CLI, effective Compose and Caddy upstream using `bash scripts/qualification/deployment.sh /absolute/path/to/ploos-deploy`. On disposable Docker, set `PLOOS_ACCEPT_DISPOSABLE=1` and add a locally built image as the second argument to exercise actual startup, the loopback binding and both endpoints. The test uses a unique project and removes its disposable catalog afterward.
 
 Run the fixture suite only on a disposable daemon. It creates isolated volumes, loads a fixture catalog and uses a Docker-assigned loopback port. It checks the homepage, nine brands, catalog browsing and filters, representative product detail, customer pages, discovery files, verification metadata, health, readiness, and an actual generated feed. It also checks non-root execution, restart and logging policy, graceful container stop, a blocked import with last-known-good data, persistent restart, archive restore and switching back from a candidate fixture. The same image is used for both sides unless a reviewed previous image is supplied, so the default test checks a **data rollback**, not an older-image migration. Existing malformed, gzip, merchant-format and atomic replacement tests continue to run in Go CI.
 
@@ -210,4 +223,4 @@ rollback_sha="$(jq -er .runtime.update_review_sha256 rollback-review.json)"
 "$deploy_bin" app status "$previous_manifest" --pilot-dir "$pilot_dir"
 ```
 
-A failed pilot operation requires inspection and possibly reconciliation. Preserve its journal, artifacts and volumes. Review `ploos-deploy app inspect-recovery MANIFEST --pilot-dir DIR` and the upstream pilot recovery flow before another apply. If an image cannot safely read the present schema, restore the matching database backup to an isolated volume and validate it before planning a reviewed recovery. A runtime rollback cannot revert SQLite changes by itself. Production rollback remains gated on the same missing supported lifecycle path as production deployment.
+A failed pilot operation requires inspection and possibly reconciliation. Preserve its journal, artifacts and volumes. Review `ploos-deploy app inspect-recovery MANIFEST --pilot-dir DIR` and the upstream pilot recovery flow before another apply. If an image cannot safely read the present schema, restore the matching database backup to an isolated volume and validate it before planning a reviewed recovery. A runtime rollback cannot revert SQLite changes by itself. Production rollback remains gated on approval of the Compose lifecycle. Use the saved Compose files and the steps in the launch runbook.
