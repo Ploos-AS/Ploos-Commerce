@@ -15,7 +15,11 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-type Database struct{ db *sql.DB }
+type Database struct {
+	db        *sql.DB
+	path      string
+	overrides bool
+}
 
 const schemaV1 = `
 CREATE TABLE products (
@@ -53,7 +57,7 @@ func Open(ctx context.Context, path string) (*Database, error) {
 		db.Close()
 		return nil, fmt.Errorf("initialize catalog database: %w", err)
 	}
-	return &Database{db: db}, nil
+	return &Database{db: db, path: absolute, overrides: true}, nil
 }
 
 // OpenReadOnly opens an existing catalog for inspection without applying migrations.
@@ -76,7 +80,12 @@ func OpenReadOnly(ctx context.Context, path string) (*Database, error) {
 		}
 		return nil, fmt.Errorf("catalog schema version %d requires migration", version)
 	}
-	return &Database{db: db}, nil
+	var overrides bool
+	if err := db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='catalog_overrides')").Scan(&overrides); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Database{db: db, path: absolute, overrides: overrides}, nil
 }
 
 func migrate(ctx context.Context, db *sql.DB) error {
@@ -102,6 +111,9 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	case 2:
 	default:
 		return fmt.Errorf("unsupported catalog schema version %d", version)
+	}
+	if _, err := tx.ExecContext(ctx, overrideSchema); err != nil {
+		return err
 	}
 	return tx.Commit()
 }
@@ -289,7 +301,12 @@ func (d *Database) WalkProducts(ctx context.Context, stores []string, visit func
 		args[i] = store
 	}
 	params := strings.Repeat("?,", len(args)-1) + "?"
-	rows, err := d.db.QueryContext(ctx, "SELECT payload FROM products WHERE store IN ("+params+") ORDER BY store, item_group_id, id", args...)
+	query := "SELECT payload FROM products p WHERE store IN (" + params + ")"
+	if d.overrides {
+		query += ` AND NOT EXISTS (SELECT 1 FROM catalog_overrides o WHERE o.store=p.store
+			AND o.grouped=(p.item_group_id<>'') AND o.group_key=COALESCE(NULLIF(p.item_group_id,''),p.id) AND o.hidden)`
+	}
+	rows, err := d.db.QueryContext(ctx, query+" ORDER BY store, item_group_id, id", args...)
 	if err != nil {
 		return err
 	}

@@ -90,7 +90,7 @@ func (i Inspector) Run(ctx context.Context) Report {
 	if siteErr != nil {
 		r.add(Blocker, "site_configuration", "portal", siteErr.Error())
 	}
-	r.add(Pass, "company", "portal", "The portal identifies Ploos AS and links to its public register record.")
+	r.add(Pass, "company", "portal", "The portal has an operator-configured legal entity and organization number. Check the public register for independent confirmation.")
 	r.check(settings.Email != "" && siteErr == nil, Blocker, "contact", "portal",
 		"A public contact inbox is configured; confirm it is monitored.", "Configure a verified, monitored commerce contact inbox.")
 	r.check(settings.PrivacyEmailExplicit && siteErr == nil, Blocker, "privacy_contact", "portal",

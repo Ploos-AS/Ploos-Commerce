@@ -15,10 +15,11 @@ import (
 )
 
 type SiteSettings struct {
-	CompanyWebsite, Support                   string
-	PrivacyEmailExplicit                      bool
-	Origin, Email, PrivacyEmail, LogRetention string
-	Google, Pinterest, Microsoft, Meta        string
+	CompanyWebsite, Support                                                                string
+	LegalName, TradingName, Number, Address, Country, LegalInformation, PrivacyInformation string
+	PrivacyEmailExplicit                                                                   bool
+	Origin, Email, PrivacyEmail, LogRetention                                              string
+	Google, Pinterest, Microsoft, Meta                                                     string
 }
 
 type config struct {
@@ -50,6 +51,16 @@ func LoadSiteSettings(getenv func(string) string) (SiteSettings, error) {
 		s.CompanyWebsite = CompanyWebsite
 	}
 	s.Support = strings.TrimSpace(getenv("PORTAL_SUPPORT_INFORMATION"))
+	s.LegalName = firstSetting(getenv("PORTAL_LEGAL_NAME"), CompanyName)
+	s.TradingName = firstSetting(getenv("PORTAL_TRADING_NAME"), "Ploos Commerce")
+	s.Number = firstSetting(getenv("PORTAL_ORGANIZATION_NUMBER"), CompanyNumber)
+	s.Address = firstSetting(getenv("PORTAL_REGISTERED_ADDRESS"), CompanyAddress)
+	s.Country = firstSetting(getenv("PORTAL_COUNTRY"), "NO")
+	s.LegalInformation = strings.TrimSpace(getenv("PORTAL_LEGAL_INFORMATION"))
+	s.PrivacyInformation = strings.TrimSpace(getenv("PORTAL_PRIVACY_INFORMATION"))
+	if region, err := language.ParseRegion(s.Country); err != nil || !region.IsCountry() || region.String() != s.Country {
+		problems = append(problems, errors.New("PORTAL_COUNTRY must be an uppercase ISO country code"))
+	}
 	s.PrivacyEmailExplicit = s.PrivacyEmail != ""
 	if s.CompanyWebsite != "" && !httpsURL(s.CompanyWebsite) {
 		problems = append(problems, errors.New("PORTAL_COMPANY_WEBSITE must be an HTTPS URL"))
@@ -96,6 +107,13 @@ func loadConfig(getenv func(string) string) (config, error) {
 	return config{settings, stores}, err
 }
 
+func firstSetting(value, fallback string) string {
+	if value = strings.TrimSpace(value); value != "" {
+		return value
+	}
+	return fallback
+}
+
 type StoreConfiguration struct {
 	Store
 	StorefrontError, FeedError error
@@ -107,6 +125,11 @@ func InspectStores(getenv func(string) string) []StoreConfiguration {
 	stores := make([]StoreConfiguration, 0, len(registry))
 	for _, s := range registry {
 		prefix := "STORE_" + strings.ToUpper(s.Slug) + "_"
+		s.Name = firstSetting(getenv(prefix+"NAME"), s.Name)
+		s.Description = firstSetting(getenv(prefix+"DESCRIPTION"), s.Description)
+		s.Category = firstSetting(getenv(prefix+"CATEGORY"), s.Category)
+		s.BrandDomain = firstSetting(getenv(prefix+"BRAND_DOMAIN"), s.BrandDomain)
+		s.PublicSlug = firstSetting(getenv(prefix+"PUBLIC_SLUG"), s.Slug)
 		s.ShopURL, s.FeedURL, s.Seller, s.TermsURL = getenv(prefix+"URL"), getenv(prefix+"FEED_URL"), strings.TrimSpace(getenv(prefix+"SELLER")), getenv(prefix+"TERMS_URL")
 		s.Provider = "Spreadshop"
 		s.Enabled = true
@@ -123,6 +146,10 @@ func InspectStores(getenv func(string) string) []StoreConfiguration {
 		s.Market, s.Language, s.Currency = getenv(prefix+"MARKET"), getenv(prefix+"LANGUAGE"), getenv(prefix+"CURRENCY")
 		s.VerificationReference = strings.TrimSpace(getenv(prefix + "VERIFICATION_REFERENCE"))
 		entry := StoreConfiguration{Store: s}
+		if u, err := url.Parse("https://" + s.BrandDomain); err != nil || u.Hostname() != s.BrandDomain ||
+			u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || !strings.Contains(s.BrandDomain, ".") {
+			entry.DirectoryError = fmt.Errorf("%sBRAND_DOMAIN must be a DNS hostname", prefix)
+		}
 		if !s.Enabled {
 			stores = append(stores, entry)
 			continue
@@ -168,7 +195,16 @@ func InspectStores(getenv func(string) string) []StoreConfiguration {
 // LoadStores applies runtime configuration to the active store registry.
 func LoadStores(getenv func(string) string) ([]Store, error) {
 	var stores []Store
-	for _, entry := range InspectStores(getenv) {
+	entries := InspectStores(getenv)
+	slugs := make(map[string]string, len(entries)*2)
+	for _, entry := range entries {
+		slugs[entry.Slug] = entry.Slug
+	}
+	for _, entry := range entries {
+		if owner := slugs[entry.PublicSlug]; owner != "" && owner != entry.Slug || !validSlug(entry.PublicSlug) {
+			return nil, fmt.Errorf("%s public slug is invalid or already in use", entry.Slug)
+		}
+		slugs[entry.PublicSlug] = entry.Slug
 		if err := errors.Join(entry.StorefrontError, entry.FeedError, entry.DirectoryError); err != nil {
 			return nil, err
 		}
@@ -177,4 +213,13 @@ func LoadStores(getenv func(string) string) ([]Store, error) {
 		}
 	}
 	return stores, nil
+}
+
+func validSlug(slug string) bool {
+	if len(slug) == 0 || len(slug) > 40 || strings.HasPrefix(slug, "-") || strings.HasSuffix(slug, "-") {
+		return false
+	}
+	return !strings.ContainsFunc(slug, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-')
+	})
 }

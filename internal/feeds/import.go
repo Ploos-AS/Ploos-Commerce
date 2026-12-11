@@ -3,9 +3,11 @@ package feeds
 import (
 	"context"
 	"errors"
+	"os"
 	"time"
 
 	"github.com/Ploos-AS/Ploos-Commerce/internal/portal"
+	"golang.org/x/sys/unix"
 )
 
 var errSuperseded = errors.New("a more recent catalog was already imported")
@@ -45,6 +47,20 @@ func (e Engine) RunFile(ctx context.Context, store portal.Store, filename string
 
 func (e Engine) run(ctx context.Context, store portal.Store, validateOnly bool, attempts int, load func() ([]portal.Product, error)) (Report, error) {
 	report := Report{Store: store.Slug, StartedAt: time.Now().UTC(), Outcome: "failed"}
+	if !validateOnly {
+		lock, err := os.OpenFile(e.DB.path+".import.lock", os.O_CREATE|os.O_RDWR, 0600)
+		if err != nil {
+			report.Error = &ImportError{Code: "import_lock", Message: "could not open the catalog import lock"}
+			report.FinishedAt = time.Now().UTC()
+			return report, report.Error
+		}
+		defer lock.Close()
+		if err := unix.Flock(int(lock.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
+			report.Error = &ImportError{Code: "import_busy", Message: "another catalog writer holds the import lock"}
+			report.FinishedAt = time.Now().UTC()
+			return report, report.Error
+		}
+	}
 	var products []portal.Product
 	var err error
 	delay := e.backoff

@@ -13,3 +13,5 @@ See the [merchant feed exporter guide](docs/merchant-feeds.md) for profile confi
 See the [changelog](CHANGELOG.md) for release changes. The [v0.2 merchant readiness and Pinterest review](docs/merchant-readiness-v0.2.md) covers verification findings and configuration. See the [production launch runbook](docs/production-launch.md) for merchant readiness, Ploos Deploy, scheduling and recovery.
 
 See the [production qualification procedure](docs/production-qualification.md) and [qualification report](docs/qualification-report.md) for the reviewed Forseti prerequisites, acceptance suite and live feed evidence.
+
+[Commerce Admin v0.4](docs/commerce-admin-v0.4.md) documents the authenticated web console and store onboarding workflow.

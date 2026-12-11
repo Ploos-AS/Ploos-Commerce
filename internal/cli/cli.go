@@ -5,15 +5,21 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/Ploos-AS/Ploos-Commerce/internal/adminauth"
+	"github.com/Ploos-AS/Ploos-Commerce/internal/buildinfo"
 )
 
-const Version = "0.0.0-dev"
+const Version = buildinfo.Version
 
 func Run(args []string, out io.Writer) error {
 	return RunContext(context.Background(), args, out, os.Getenv)
 }
 
 func RunContext(ctx context.Context, args []string, out io.Writer, env func(string) string) error {
+	if len(args) == 2 && args[0] == "admin" && args[1] == "hash-password" {
+		return adminauth.Provision(out)
+	}
 	if len(args) >= 1 && args[0] == "merchant" {
 		return runMerchant(ctx, args[1:], out, env)
 	}

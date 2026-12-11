@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} | Ploos Commerce</title>
+<title>{{.Title}} | {{.Company.TradingName}}</title>
 <meta name="description" content="{{.Description}}">
 <link rel="canonical" href="{{.Canonical}}">
 {{if .NoIndex}}<meta name="robots" content="noindex,follow">{{end}}
 <meta property="og:type" content="{{if eq .Kind "detail"}}product{{else}}website{{end}}">
-<meta property="og:site_name" content="Ploos Commerce">
-<meta property="og:title" content="{{.Title}} | Ploos Commerce">
+<meta property="og:site_name" content="{{.Company.TradingName}}">
+<meta property="og:title" content="{{.Title}} | {{.Company.TradingName}}">
 <meta property="og:description" content="{{.Description}}">
 <meta property="og:url" content="{{.Canonical}}">
 {{if .Detail.Card.Image}}<meta property="og:image" content="{{.Detail.Card.Image}}">
 <meta property="og:image:alt" content="{{.Detail.Card.Title}}">{{else}}<meta property="og:image" content="{{.Logo}}">
-<meta property="og:image:alt" content="Ploos Commerce logo">{{end}}
+<meta property="og:image:alt" content="{{.Company.TradingName}} logo">{{end}}
 {{if .Google}}<meta name="google-site-verification" content="{{.Google}}">{{end}}
 {{if .Pinterest}}<meta name="p:domain_verify" content="{{.Pinterest}}">{{end}}
 {{if .Microsoft}}<meta name="msvalidate.01" content="{{.Microsoft}}">{{end}}
@@ -26,7 +26,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="/" aria-label="Ploos Commerce home"><img src="/assets/branding/ploos-commerce.png" width="58" height="58" alt=""><span>Ploos Commerce</span></a>
+    <a class="brand" href="/" aria-label="{{.Company.TradingName}} home"><img src="/assets/branding/ploos-commerce.png" width="58" height="58" alt=""><span>{{.Company.TradingName}}</span></a>
     <nav aria-label="Main navigation"><ul>{{range .Navigation}}<li><a href="{{.Path}}"{{if eq $.Path .Path}} aria-current="page"{{end}}>{{.Label}}</a></li>{{end}}</ul></nav>
   </div>
 </header>
@@ -36,11 +36,11 @@
     <div class="wrap hero-grid">
       <div>
         <h1>Merchandise for what you’re into.</h1>
-        <p>Explore specialty stores from Ploos Commerce, the Ploos AS business for merchandise and physical products. Shop apparel, gifts and themed merchandise from our specialty brands.</p>
+        <p>Explore specialty stores from {{.Company.TradingName}}, the {{.Company.Name}} business for merchandise and physical products. Shop apparel, gifts and themed merchandise from our specialty brands.</p>
         <a class="button" href="/products">Browse products</a>
         <a class="hero-link" href="/stores">Explore our stores</a>
       </div>
-      <img class="hero-logo" src="/assets/branding/ploos-commerce.png" width="1254" height="1254" alt="Ploos Commerce">
+      <img class="hero-logo" src="/assets/branding/ploos-commerce.png" width="1254" height="1254" alt="{{.Company.TradingName}}">
     </div>
   </section>
   <div class="wrap section home-groups">
@@ -49,7 +49,7 @@
     {{if .CategoryLinks}}<section><h2>Shop by category</h2><ul class="local-links">{{range .CategoryLinks}}<li><a href="{{.Path}}">{{.Label}}</a></li>{{end}}</ul></section>{{end}}
     <section><h2>Themed collections</h2><ul class="local-links">{{range .Collections}}<li><a href="/collections#{{.ID}}">{{.Name}}</a></li>{{end}}</ul></section>
     {{if .Recent}}<section><h2>Recently imported</h2>{{template "catalog-cards" .Recent}}</section>{{end}}
-    <section><h2>Shopping and fulfillment</h2><p>Ploos AS runs the brands and publishes their merchandise here. Purchases take place on Spreadshop. The seller named at checkout handles the order through Spreadshop, from payment to delivery and support.</p><a href="/how-purchasing-works">How ordering works</a></section>
+    <section><h2>Shopping and fulfillment</h2><p>{{.Company.Name}} runs the brands and publishes their merchandise here. Purchases take place on Spreadshop. The seller named at checkout handles the order through Spreadshop, from payment to delivery and support.</p><a href="/how-purchasing-works">How ordering works</a></section>
     <section><h2>Our Stores</h2>{{template "cards" .Stores}}</section>
   </div>
 {{else}}
@@ -62,14 +62,14 @@
     {{else if eq .Kind "detail"}}
       {{template "catalog-detail" .}}
     {{else if eq .Kind "stores"}}
-      <p class="intro">Browse apparel and themed merchandise from Ploos AS brands.</p>
+      <p class="intro">Browse apparel and themed merchandise from {{.Company.Name}} brands.</p>
       <p>Store profiles show available seller information and links. Confirm the seller and applicable terms at checkout.</p>
       {{template "cards" .Stores}}
       {{template "catalog-summaries" .}}
     {{else if eq .Kind "store"}}
       <p class="intro">{{.Description}}</p>
       {{if .Store.LogoURL}}<img class="product-image" src="{{.Store.LogoURL}}" alt="{{.Store.Name}} logo">{{end}}
-      <p>{{.Store.Category}} · Ploos Commerce</p>
+      <p>{{.Store.Category}} · {{.Company.TradingName}}</p>
       <p>Brand domain: {{.Store.BrandDomain}}{{if not .Store.VerificationReference}} (verification pending){{end}}</p>
       {{if .Store.Market}}<p>Store market: {{.Store.Market}}{{if .Store.Language}} · {{.Store.Language}}{{end}}{{if .Store.Currency}} · {{.Store.Currency}}{{end}}</p>{{end}}
       {{if .Store.ShopURL}}
@@ -86,7 +86,11 @@
       </section>
       {{template "catalog-summaries" .}}
       {{template "products" .Products}}
+    {{else if eq .Kind "managed-collection"}}
+      {{with .ManagedCollection}}{{if .Cover}}<img class="product-image" src="{{.Cover}}" alt="">{{end}}<p>{{.Description}}</p>{{end}}
+      {{if .StorePreview}}{{template "catalog-cards" .StorePreview}}{{else}}<p>No products are currently available in this collection.</p>{{end}}
     {{else if eq .Kind "collections"}}
+      {{if .Managed}}<ul class="local-links">{{range .Managed}}<li><a href="/collections/{{.Slug}}">{{.Name}}</a></li>{{end}}</ul>{{end}}
       <p class="intro">Browse our stores by interest.</p>
       {{range .Collections}}<section class="group" id="{{.ID}}"><h2>{{.Name}}</h2>{{template "cards" .Stores}}</section>{{end}}
       {{template "products" .Products}}
@@ -97,7 +101,7 @@
 {{end}}
 </main>
 <footer>
-  <div class="wrap footer"><p>Ploos Commerce · A business of Ploos AS</p>
+  <div class="wrap footer"><p>{{.Company.TradingName}} · A business of {{.Company.Name}}</p>
     <nav aria-label="Customer information"><ul>{{range .Footer}}<li><a href="{{.Path}}"{{if eq $.Path .Path}} aria-current="page"{{end}}>{{.Label}}</a></li>{{end}}</ul></nav>
   </div>
 </footer>
@@ -107,7 +111,7 @@
 {{define "cards"}}
 <ul class="cards">
 {{range .}}
-  <li><a class="card" href="/stores/{{.Slug}}"><span class="category">{{.Group}}</span><strong>{{.Name}}</strong><span>{{.Description}}</span><span class="card-arrow" aria-hidden="true">↗</span></a></li>
+  <li><a class="card" href="/stores/{{.PublicSlug}}"><span class="category">{{.Group}}</span><strong>{{.Name}}</strong><span>{{.Description}}</span><span class="card-arrow" aria-hidden="true">↗</span></a></li>
 {{end}}
 </ul>
 {{end}}
@@ -124,16 +128,16 @@
   {{.Company.Address}}<br>
   Organisation number {{.Company.Number}}
 </address>
-<p><a href="{{.Company.Register}}">Company record in the Brønnøysund Register Centre</a>{{if .Company.Website}} · <a href="{{.Company.Website}}">Company website</a>{{end}}</p>
+<p>{{if .Company.Register}}<a href="{{.Company.Register}}">Company record in the Brønnøysund Register Centre</a>{{end}} {{if .Company.Website}}<a href="{{.Company.Website}}">Company website</a>{{end}}</p>
 {{end}}
 
 {{define "information"}}
 {{if eq .Kind "about"}}
-<p>Ploos Commerce is the merchandise and physical-product discovery portal of Ploos AS. We manage the brands and designs and publish their apparel and merchandise here.</p>
+<p>{{.Company.TradingName}} is the merchandise and physical-product discovery portal of {{.Company.Name}}. We manage the brands and designs and publish their apparel and merchandise here.</p>
 <p>Spreadshop provides the storefront and handles checkout, print-on-demand production, shipping and order support. The contractual seller is the entity named in the storefront’s customer terms.</p>
 <h2>Portal operator</h2>
 {{template "company-details" .}}
-<p><a href="/contact">Contact Ploos Commerce</a></p>
+<p><a href="/contact">Contact {{.Company.TradingName}}</a></p>
 {{else if eq .Kind "purchase"}}
 <h2>Placing an order</h2>
 <ol>
@@ -151,7 +155,7 @@
 <h2>Placing an order</h2>
 <p>Choose a product and follow its shop link to the Spreadshop storefront. Check the variant, price and currency there before ordering. The storefront shows the contractual seller and sends the order confirmation.</p>
 <h2>Payment</h2>
-<p>Enter payment details only at the storefront checkout. Available payment methods and the final total are shown there. Ploos Commerce does not take payments or collect card details.</p>
+<p>Enter payment details only at the storefront checkout. Available payment methods and the final total are shown there. {{.Company.TradingName}} does not take payments or collect card details.</p>
 <h2>Shipping and delivery</h2>
 <p>Spreadshop handles production and delivery. Check the checkout for shipping methods, costs and delivery estimates for your address. For tracking or delivery questions, use the order confirmation and the storefront’s support link.</p>
 {{template "policy-directory" .}}
@@ -162,8 +166,8 @@
 {{template "policy-directory" .}}
 <p><a href="/terms">Find the seller and purchase terms</a></p>
 {{else if eq .Kind "contact"}}
-<h2>Ploos Commerce inquiries</h2>
-<p>Contact Ploos AS for portal, brand or design inquiries.</p>
+<h2>{{.Company.TradingName}} inquiries</h2>
+<p>Contact {{.Company.Name}} for portal, brand or design inquiries.</p>
 {{if .Email}}<p>Email <a href="mailto:{{.Email}}">{{.Email}}</a>.</p>{{else}}<p>A portal contact email has yet to be published. Use the postal address below.</p>{{end}}
 {{if .Company.Support}}<p>{{.Company.Support}}</p>{{end}}
 {{template "company-details" .}}
@@ -171,17 +175,19 @@
 <p>For delivery, payment, product problems or returns, use the support details in your order confirmation. Follow the help link in the storefront where you ordered.</p>
 {{template "policy-directory" .}}
 {{else if eq .Kind "privacy"}}
-<p>Ploos AS operates this portal. It serves public pages without accounts, checkout, contact forms, tracking scripts or cookies. The server and hosting infrastructure may process connection and request details to deliver and protect the service.</p>
+<p>{{.Company.Name}} operates this portal. It serves public pages without accounts, checkout, contact forms, tracking scripts or cookies. The server and hosting infrastructure may process connection and request details to deliver and protect the service.</p>
 {{if .LogRetention}}<p>The configured retention period for portal request logs is {{.LogRetention}}.</p>{{end}}
 <p>Product images may load from an external image host that receives the request from your browser. When you visit a storefront, consult its privacy notice for how it handles browsing, checkout, payment and order information.</p>
+{{if .Company.Privacy}}<p>{{.Company.Privacy}}</p>{{end}}
 <h2>Privacy contact</h2>
 {{if .PrivacyEmail}}<p>For privacy questions about this portal, email <a href="mailto:{{.PrivacyEmail}}">{{.PrivacyEmail}}</a>.</p>{{else}}<p>For privacy questions about this portal, use the postal address on the <a href="/contact">contact page</a>.</p>{{end}}
 {{else if eq .Kind "terms"}}
 <h2>Portal and storefronts</h2>
-<p>Ploos AS runs Ploos Commerce as a discovery portal for its brands and designs. You place orders and pay in the linked Spreadshop storefront. The purchase contract is with the contractual seller named in that storefront’s customer terms.</p>
+<p>{{.Company.Name}} runs {{.Company.TradingName}} as a discovery portal for its brands and designs. You place orders and pay in the linked Spreadshop storefront. The purchase contract is with the contractual seller named in that storefront’s customer terms.</p>
 <h2>Customer terms</h2>
 <p>Check the storefront and order confirmation for the terms that apply to your purchase.</p>
 {{template "policy-directory" .}}
+{{if .Company.Legal}}<p>{{.Company.Legal}}</p>{{end}}
 <h2>Catalog information</h2>
 <p>Product details come from storefront feeds. Check the current product options, total price and availability at the storefront before ordering.</p>
 {{end}}
@@ -210,6 +216,6 @@
 {{define "policy-directory"}}
 <h2>Store policies</h2>
 <ul>
-{{range .Stores}}<li><a href="/stores/{{.Slug}}">{{.Name}}</a>{{if .ShopURL}} · {{.Seller}}{{template "store-policies" .}}{{else}} · Storefront information pending.{{end}}</li>{{end}}
+{{range .Stores}}<li><a href="/stores/{{.PublicSlug}}">{{.Name}}</a>{{if .ShopURL}} · {{.Seller}}{{template "store-policies" .}}{{else}} · Storefront information pending.{{end}}</li>{{end}}
 </ul>
 {{end}}

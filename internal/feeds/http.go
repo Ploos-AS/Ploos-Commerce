@@ -166,7 +166,7 @@ func (f *Fetcher) ValidateSource(store portal.Store) error {
 	return f.validateURL(u)
 }
 
-func (f *Fetcher) Fetch(ctx context.Context, store portal.Store) ([]portal.Product, error) {
+func (f *Fetcher) response(ctx context.Context, store portal.Store) (*http.Response, error) {
 	u, err := url.Parse(store.FeedURL)
 	if err != nil {
 		return nil, &ImportError{Code: "untrusted_url", Message: "invalid feed URL"}
@@ -188,20 +188,59 @@ func (f *Fetcher) Fetch(ctx context.Context, store portal.Store) ([]portal.Produ
 		}
 		return nil, &ImportError{Code: "transport", Message: "feed request failed or timed out", retry: true}
 	}
-	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
+		res.Body.Close()
 		return nil, &ImportError{Code: "http_status", Message: fmt.Sprintf("feed returned HTTP %d", res.StatusCode),
 			HTTPStatus: res.StatusCode, retry: res.StatusCode == 429 || res.StatusCode == 408 || res.StatusCode >= 500}
 	}
 	media, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type"))
 	if media == "text/html" || media == "application/xhtml+xml" {
+		res.Body.Close()
 		return nil, &ImportError{Code: "html", Message: "feed returned HTML instead of RSS XML"}
 	}
 	if res.ContentLength > f.maxBytes {
+		res.Body.Close()
 		return nil, &ImportError{Code: "size", Message: errSize.Error()}
 	}
+	return res, nil
+}
+
+func (f *Fetcher) Fetch(ctx context.Context, store portal.Store) ([]portal.Product, error) {
+	res, err := f.response(ctx, store)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
 	return f.decode(res.Body, strings.ToLower(strings.TrimSpace(res.Header.Get("Content-Encoding"))), store)
 }
+
+// SourceMetadata describes HTTP delivery. It does not attest when offer data changed.
+type SourceMetadata struct {
+	Host, Age, Date, LastModified string
+}
+
+// Download saves the upstream bytes using the same HTTPS and address policy as Fetch.
+func (f *Fetcher) Download(ctx context.Context, store portal.Store, destination io.Writer) (SourceMetadata, error) {
+	res, err := f.response(ctx, store)
+	if err != nil {
+		return SourceMetadata{}, err
+	}
+	defer res.Body.Close()
+	switch strings.ToLower(strings.TrimSpace(res.Header.Get("Content-Encoding"))) {
+	case "", "identity", "gzip":
+	default:
+		return SourceMetadata{}, &ImportError{Code: "encoding", Message: "unsupported feed content encoding"}
+	}
+	if _, err := io.Copy(destination, &boundedReader{source: res.Body, remaining: f.maxBytes}); err != nil {
+		return SourceMetadata{}, responseError(err)
+	}
+	return SourceMetadata{
+		Host: res.Request.URL.Hostname(), Age: res.Header.Get("Age"), Date: res.Header.Get("Date"),
+		LastModified: res.Header.Get("Last-Modified"),
+	}, nil
+}
+
+func ValidSourceHost(host string) bool { return validHostname(host) }
 
 func (f *Fetcher) decode(body io.Reader, encoding string, store portal.Store) ([]portal.Product, error) {
 	var source io.Reader = &boundedReader{source: body, remaining: f.maxBytes}

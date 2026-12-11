@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Ploos-AS/Ploos-Commerce/internal/portal"
+	"golang.org/x/sys/unix"
 )
 
 func TestLocalSnapshotAtCatalogScale(t *testing.T) {
@@ -91,5 +92,42 @@ func TestLocalSnapshotAtCatalogScale(t *testing.T) {
 	}
 	if err := db.CheckIntegrity(ctx); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestCatalogWriterLock(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "catalog.sqlite3")
+	first, err := Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	second, err := Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	lock, err := os.OpenFile(path+".import.lock", os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	if err := unix.Flock(int(lock.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
+		t.Fatal(err)
+	}
+	fetcher, err := NewFetcher(nil, time.Second, 1<<20, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, err := (Engine{Fetcher: fetcher, DB: second}).RunFile(t.Context(), catTees, "testdata/spreadshop.xml", false)
+	if err == nil || report.Error == nil || report.Error.Code != "import_busy" || report.Attempts != 0 {
+		t.Fatalf("second catalog writer ran: %+v; %v", report, err)
+	}
+	if err := lock.Close(); err != nil {
+		t.Fatal(err)
+	}
+	report, err = (Engine{Fetcher: fetcher, DB: second}).RunFile(t.Context(), catTees, "testdata/spreadshop.xml", false)
+	if err != nil || report.Outcome != "imported" {
+		t.Fatalf("import did not recover after the lock cleared: %+v; %v", report, err)
 	}
 }

@@ -1,0 +1,8 @@
+# Configuration precedence
+
+1. **Deployment and secrets.** Environment and mounted secrets define bind address, origin, database path, credential file and importer limits. These values remain deployment controls. Keep the Argon2id file private and outside the image.
+2. **Application settings.** Persisted SQLite values set through the admin override the corresponding environment values. Unset database keys use the existing environment and built-in defaults. First activation reads the v0.3 environment and register-backed identity. Restart does not write default values over stored settings.
+3. **Source imports and product overrides.** Feed replacements affect source records and the catalog index. Group visibility and ordering overrides are stored independently and keyed by store, grouped status and source group identifier. Collections hold ordered references to those keys and brand slugs.
+4. **Merchant readiness.** Website metadata can be edited in the admin. Private Pinterest artifacts are stored under the admin state directory. The admin-enabled portal serves no public merchant feed routes. Legacy deployments with the admin disabled retain their existing environment-based merchant configuration. The standalone legacy CLI continues to use environment and explicitly provided profiles.
+
+For `COMMERCE_CATALOG_DB=/catalog/commerce.sqlite3`, the private state directory is `/catalog/commerce.sqlite3.admin`. It contains the versioned admin database, snapshots, locks and private exports. Catalog version 2 retains its existing tables and gains an additive override table. Back up the whole catalog directory offline, including the admin directory and any credential file. Keep the recorded platform and scheduler configuration with that backup.

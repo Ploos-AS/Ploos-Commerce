@@ -299,3 +299,26 @@ func httpsURL(value string) *url.URL {
 }
 
 func (d Definition) key() string { return d.Platform + "/" + d.Name }
+
+// PrivatePinterest creates a single local-only Pinterest profile for a confirmed storefront.
+func PrivatePinterest(directory, origin string, store portal.Store, productBrand string) (*Config, error) {
+	if store.VerificationReference == "" || !store.Enabled || productBrand == "" {
+		return nil, errors.New("confirm the storefront and enter its product brand before generating a private export")
+	}
+	u := httpsURL(store.ShopURL)
+	if u == nil {
+		return nil, errors.New("configure the confirmed storefront HTTPS URL")
+	}
+	market := Market{Country: store.Market, Language: store.Language, Currency: store.Currency}
+	input := configFile{Directory: directory, Brands: map[string]Brand{
+		store.Slug: {Market: market, Enabled: true, Name: productBrand},
+	}, Feeds: []Profile{{
+		Market: market, Name: store.Slug, Platform: "pinterest", Brands: []string{store.Slug},
+		Enabled: true, VerifiedHost: u.Hostname(), Seller: store.Seller,
+	}}}
+	data, err := json.Marshal(input)
+	if err != nil {
+		return nil, err
+	}
+	return parseConfig(data, origin, directory, []portal.Store{store})
+}

@@ -1,0 +1,11 @@
+# Import management
+
+From **Imports**, choose an enabled store and either validate its configured official HTTPS URL or upload an authorized RSS or gzip file. Gzip is detected from the file content. Uploads are local snapshots and make no upstream request. Verify the file provenance and store before submitting.
+
+A pending validation downloads at most 32 MiB from explicitly approved exact hosts. Redirects use the same allowlist and public-address policy. The existing importer limits encoded and decoded sizes and entry count, validates XML and currencies, rejects duplicate IDs and preserves the previous catalog on failed replacement. The web workflow accepts up to the deployment entry limit, 50,000 by default. It limits request and network deadlines. HTTP cache age, response date and Last-Modified describe delivery evidence. Compare current offers with the seller when freshness is uncertain.
+
+Validation records the SHA-256, counts, currencies and request or upload provenance. **Approve exact snapshot and import** checks the saved hash, then the worker checks the file again before writing. Changes to a store's source scope or market invalidate prior approval. Approval never refetches the source. The status moves through Pending, Validating, Awaiting approval, Importing and Completed, with Failed, Cancelled and Interrupted shown when applicable. Pending in the interface also covers a validated import waiting for its worker turn.
+
+There is one worker, one nonterminal job per store and at most 12 open jobs. v0.4 import commands also coordinate catalog writes through an adjacent file lock. Continue to keep older workers and scheduled imports stopped. A restart resumes pending validation, preserves unexpired snapshots awaiting approval, and marks in-flight or queued writes Interrupted. Inspect the latest catalog attempt before validating again. A crash after SQLite commits can leave a successful catalog with an interrupted admin job.
+
+Snapshots awaiting approval expire after 24 hours. Successful, failed, cancelled and interrupted job files are removed. Unreferenced temporary snapshots older than an hour are collected by the worker. Job reports and audit events remain in SQLite. Keep backups private and apply the operator's retention policy to archived catalog and admin state.

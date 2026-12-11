@@ -1,11 +1,12 @@
 FROM golang:1.26.12-alpine AS build
+ARG SOURCE_REVISION
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ploos-portal ./cmd/ploos-portal \
- && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /ploos-commerce ./cmd/ploos-commerce
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/Ploos-AS/Ploos-Commerce/internal/buildinfo.SourceRevision=${SOURCE_REVISION}" -o /ploos-portal ./cmd/ploos-portal \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/Ploos-AS/Ploos-Commerce/internal/buildinfo.SourceRevision=${SOURCE_REVISION}" -o /ploos-commerce ./cmd/ploos-commerce
 
 FROM alpine:3.23
 RUN apk add --no-cache ca-certificates \
