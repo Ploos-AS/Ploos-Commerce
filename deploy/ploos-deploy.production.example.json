@@ -28,9 +28,7 @@
     }
   },
   "networks": {
-    "frontend": {
-      "external_proxy": "ploos-commerce-proxy"
-    }
+    "frontend": {}
   },
   "volumes": [
     "catalog"

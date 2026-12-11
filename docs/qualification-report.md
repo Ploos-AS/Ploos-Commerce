@@ -15,12 +15,11 @@
 | Status | Finding | Evidence |
 | --- | --- | --- |
 | PASS | Application behavior with fixture data | Existing tests cover storefront pages, lookup and filters, merchant formats and atomic import replacement. The reviewed qualification changes add configuration tests and a disposable container acceptance suite. |
-| PASS | Caddy configuration syntax | The production candidate adapted and validated locally. This did not check Forseti network membership, upstream reachability or certificate issuance. |
-| PASS | Ploos Deploy read-only compatibility | Built the merged revision `90c9ac1ece10675d6c9d5fa51c9a08eb77a0a17e` from a clean source archive. `app plan` and checksum-verified `app render` passed with the corrected v1 manifest and zero host ports. That revision rejects the previous inline `ingress` field, so the ingress handoff is separate. |
-| BLOCKER | Production apply through Ploos Deploy | The tested revision reports `execution_supported: false` for production planning. Its executor is a dedicated internal-network pilot, which rejects the external proxy network. Hard runtime limits, restart, log driver and ingress also sit outside its current apply contract. |
-| WARNING | Runtime contract | CPU, memory, process limits, graceful shutdown, restart and log settings are specified. The disposable suite inspects its container settings and tests restarting and rolling back fixture data. The approved production runner still needs to apply and verify those settings. |
-| NOT TESTED | Docker acceptance on Forseti | The workspace sandbox could not access Docker. Run the disposable suite on a suitable runner and retain the target-host acceptance evidence separately. |
-| NOT TESTED | Target host and public service | No authenticated Forseti access, DNS change, Caddy reload, listener allocation, systemd worker installation or production TLS test was performed. Host resource capacity and the actual Edge upstream alias remain to be confirmed. |
+| PASS | Ploos Deploy plan and render | Built the pinned revision `90c9ac1ece10675d6c9d5fa51c9a08eb77a0a17e` from a clean archive. The corrected manifest passed `app plan`, checksum-verified `app render`, and `app drift`. |
+| PASS | Effective Compose and Caddy configuration | Compose resolved one publication on IPv4 loopback with the selected port, a project-owned bridge, the catalog volume and hard limits. Caddy validated and resolved the same loopback upstream. |
+| BLOCKER | Production lifecycle approval | The pinned Deploy executor is for disposable pilots. Its v1 contract has no host port or hard runtime policy fields. Approve the Compose runtime override and host Caddy operations on Forseti before production apply. |
+| NOT TESTED | Local disposable execution | The sandbox denied Docker daemon access. Hosted CI runs the rendered configuration with the locally built portal image and retains the existing fixture acceptance suite. |
+| NOT TESTED | Target host and public service | Confirm Forseti capacity, an available loopback port, engine version, host Caddy listeners, DNS destination and production TLS during approved host qualification. |
 | NOT TESTED | Production backup, restore and rollback | The fixture suite exercises archive restore and data rollback. No production backup, prior-release migration or production lifecycle rollback was exercised. |
 
 ## Storefront qualification
@@ -61,7 +60,7 @@ All nine brands are present in the existing registry. Cacotopia retains its scie
 
 ## Remaining work
 
-- Obtain the exact approved Forseti runtime and Ploos Deploy release supporting production network, ingress, resource and recovery policies. Confirm capacity, listener ownership, volumes, actual proxy alias, deploy and worker permissions, log retention, and a verified rollback target.
+- Approve the Compose and host Caddy lifecycle. Confirm Forseti capacity, the free loopback port, listener ownership, volume identity, deploy and worker permissions, log retention and a verified rollback target.
 - Confirm the commerce and privacy contacts, collect all missing storefront/seller records, and validate the source and target-market scope of each feed. Run the live CatTees test on a network-enabled qualification machine.
 - Run the [acceptance suite and host preflight](production-qualification.md) with the approved image and preserve the CI and host evidence. Rehearse the worker service, backup, isolated restore and prior-release rollback.
 - Review and approve DNS and ingress separately. Verify public TLS and compare imported data against representative checkout pages. Run merchant readiness for each intended platform and review eligibility directly with the seller and platform before any submission.

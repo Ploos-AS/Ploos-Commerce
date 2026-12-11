@@ -11,8 +11,7 @@ class ProductionConfiguration(unittest.TestCase):
         values = copy.deepcopy(load(DEPLOY / "production-values.example.json"))
         values.update(
             image="ghcr.io/ploos-as/ploos-commerce@sha256:" + "1" * 64,
-            proxy_network="fixture-network",
-            proxy_service_alias="fixture-portal",
+            host_port=28431,
         )
         return values
 
@@ -28,9 +27,13 @@ class ProductionConfiguration(unittest.TestCase):
             portal = config["services"]["commerce-portal"]
             self.assertNotIn("ports", portal)
             self.assertNotIn("ingress", config)
-            self.assertEqual(load(output / "ingress-review.json")["proxy_network_name"], "fixture-network")
+            self.assertEqual(config["networks"], {"frontend": {}})
+            runtime = load(output / "compose.production.override.json")["services"]["commerce-portal"]
+            self.assertEqual(runtime["ports"], [{"host_ip": "127.0.0.1", "published": "28431", "target": 8080}])
+            self.assertEqual(runtime["mem_limit"], runtime["memswap_limit"])
+            self.assertEqual(runtime["pids_limit"], 128)
             self.assertEqual(portal["environment"]["PORTAL_ORIGIN"], "https://commerce.ploos.no")
-            self.assertIn("fixture-portal:8080", (output / "Caddyfile").read_text())
+            self.assertIn("127.0.0.1:28431", (output / "Caddyfile").read_text())
             settings = (output / "worker.env").read_text()
             self.assertIn("FEED_TRUSTED_HOSTS=cattees.myspreadshop.no", settings)
             self.assertIn("1351016/products.rss?pushState=false&targetPlatform=google", settings)
@@ -39,7 +42,7 @@ class ProductionConfiguration(unittest.TestCase):
                 prepare(self.fixture_values(), output)
 
     def test_rejects_unsafe_or_partial_settings(self):
-        for key, invalid in (("image", None), ("proxy_network", "unknown:123"), ("feed_import_interval", "0h")):
+        for key, invalid in (("image", None), ("host_port", None), ("host_port", "28431"), ("host_port", True), ("host_port", 0), ("host_port", 65536), ("feed_import_interval", "0h")):
             with self.subTest(key=key), tempfile.TemporaryDirectory() as directory:
                 values = self.fixture_values()
                 values[key] = invalid

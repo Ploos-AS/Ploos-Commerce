@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -B -m unittest discover -s scripts/qualification
-      - run: bash -n scripts/qualification/acceptance.sh
+      - run: bash -n scripts/qualification/acceptance.sh && bash -n scripts/qualification/deployment.sh
   go:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -74,3 +74,12 @@ jobs:
         env:
           PLOOS_ACCEPT_DISPOSABLE: "1"
         run: bash scripts/qualification/acceptance.sh ploos-portal:ci
+
+      - name: Validate and run the production Compose configuration
+        env:
+          PLOOS_ACCEPT_DISPOSABLE: "1"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y caddy
+          sudo systemctl stop caddy
+          bash scripts/qualification/deployment.sh --fixture ploos-portal:ci

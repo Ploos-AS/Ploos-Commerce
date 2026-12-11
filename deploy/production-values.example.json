@@ -1,7 +1,6 @@
 {
   "image": null,
-  "proxy_network": null,
-  "proxy_service_alias": null,
+  "host_port": null,
   "contact_email": null,
   "privacy_email": null,
   "request_log_retention": null,

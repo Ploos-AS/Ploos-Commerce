@@ -1,0 +1,53 @@
+{
+  "name": "ploos-app-ploos-commerce",
+  "networks": {
+    "frontend": {
+      "internal": true
+    }
+  },
+  "services": {
+    "commerce-portal": {
+      "environment": {
+        "COMMERCE_CATALOG_DB": "/catalog/commerce.sqlite3",
+        "FEED_TRUSTED_HOSTS": "cattees.myspreadshop.no",
+        "GOMAXPROCS": "1",
+        "GOMEMLIMIT": "256MiB",
+        "PORTAL_ORIGIN": "https://commerce.ploos.no",
+        "STORE_CATTEES_FEED_URL": "https://cattees.myspreadshop.no/1351016/products.rss?pushState=false\u0026targetPlatform=google"
+      },
+      "healthcheck": {
+        "interval": "10s",
+        "retries": 3,
+        "start_period": "15s",
+        "test": [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:8080/readyz"
+        ],
+        "timeout": "5s"
+      },
+      "image": "ghcr.io/ploos-as/ploos-commerce@sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "networks": [
+        "frontend"
+      ],
+      "pull_policy": "never",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "volumes": [
+        {
+          "read_only": false,
+          "source": "catalog",
+          "target": "/catalog",
+          "type": "volume"
+        }
+      ]
+    }
+  },
+  "volumes": {
+    "catalog": {}
+  }
+}
