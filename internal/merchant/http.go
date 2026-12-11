@@ -30,24 +30,17 @@ func (s Service) Handler(fallback http.Handler) http.Handler {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		file, header, err := openSnapshot(s.path(d, ".snapshot"))
+		file, header, size, err := s.currentSnapshot(d)
 		if err != nil {
 			w.Header().Set("Retry-After", "300")
 			http.Error(w, "Feed temporarily unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		defer file.Close()
-		info, err := file.Stat()
-		if err != nil || info.Size() <= snapshotHeader || header.Fingerprint != d.fingerprint ||
-			!s.clock().Before(header.ValidUntil) {
-			w.Header().Set("Retry-After", "300")
-			http.Error(w, "Feed temporarily unavailable", http.StatusServiceUnavailable)
-			return
-		}
 		w.Header().Set("Content-Type", formats[d.Platform].mime)
 		w.Header().Set("ETag", `"`+header.ETag+`"`)
 		w.Header().Set("X-Feed-Product-Count", strconv.Itoa(header.Products))
 		http.ServeContent(w, r, d.Name+"."+d.Extension, header.GeneratedAt,
-			io.NewSectionReader(file, snapshotHeader, info.Size()-snapshotHeader))
+			io.NewSectionReader(file, snapshotHeader, size))
 	})
 }

@@ -200,8 +200,12 @@ func (f *Fetcher) Fetch(ctx context.Context, store portal.Store) ([]portal.Produ
 	if res.ContentLength > f.maxBytes {
 		return nil, &ImportError{Code: "size", Message: errSize.Error()}
 	}
-	var source io.Reader = &boundedReader{source: res.Body, remaining: f.maxBytes}
-	switch strings.ToLower(strings.TrimSpace(res.Header.Get("Content-Encoding"))) {
+	return f.decode(res.Body, strings.ToLower(strings.TrimSpace(res.Header.Get("Content-Encoding"))), store)
+}
+
+func (f *Fetcher) decode(body io.Reader, encoding string, store portal.Store) ([]portal.Product, error) {
+	var source io.Reader = &boundedReader{source: body, remaining: f.maxBytes}
+	switch encoding {
 	case "", "identity":
 	case "gzip":
 		gz, err := gzip.NewReader(source)
@@ -211,7 +215,7 @@ func (f *Fetcher) Fetch(ctx context.Context, store portal.Store) ([]portal.Produ
 		defer gz.Close()
 		source = gz
 	default:
-		return nil, &ImportError{Code: "encoding", Message: "unsupported response content encoding"}
+		return nil, &ImportError{Code: "encoding", Message: "unsupported feed content encoding"}
 	}
 	products, err := f.decoder.DecodeXML(&boundedReader{source: source, remaining: f.maxBytes}, store)
 	if err != nil {

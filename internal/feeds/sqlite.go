@@ -108,6 +108,25 @@ func migrate(ctx context.Context, db *sql.DB) error {
 
 func (d *Database) Close() error { return d.db.Close() }
 
+// CheckIntegrity runs SQLite's full integrity check against the open catalog.
+func (d *Database) CheckIntegrity(ctx context.Context) error {
+	rows, err := d.db.QueryContext(ctx, "PRAGMA integrity_check")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var finding string
+		if err := rows.Scan(&finding); err != nil {
+			return err
+		}
+		if finding != "ok" {
+			return fmt.Errorf("SQLite integrity check: %s", finding)
+		}
+	}
+	return rows.Err()
+}
+
 func (d *Database) replace(ctx context.Context, report Report, products []portal.Product) error {
 	if len(products) == 0 {
 		return errors.New("refusing to replace catalog with an empty snapshot")

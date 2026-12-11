@@ -2,6 +2,8 @@
 
 The importer reads Google Merchant RSS/XML into an independent SQLite snapshot for each active store in the portal registry. An entry is an individual product or variant. Its primary key is the store slug and the source product ID. Item group IDs identify related entries within a store and never replace entry IDs. The importer preserves decimal price text and the source currency, availability and variant attributes. It does not convert prices.
 
+See the [v0.3 live catalog runbook](live-product-catalog-v0.3.md) for the nine-store onboarding template, manual import, and production qualification.
+
 ## Feed configuration
 
 Use the exact feed URL verified for each storefront and explicitly allow its hostname. CatTees is the only feed for which the project has a verified URL.
@@ -35,9 +37,12 @@ go build -o /tmp/ploos-commerce ./cmd/ploos-commerce
 /tmp/ploos-commerce feeds list
 /tmp/ploos-commerce feeds validate cattees
 /tmp/ploos-commerce feeds import cattees
+/tmp/ploos-commerce feeds validate-file cattees /path/to/authorized-feed.rss.gz
+/tmp/ploos-commerce feeds import-file cattees /path/to/authorized-feed.rss.gz
 /tmp/ploos-commerce feeds status
 /tmp/ploos-commerce products list --store cattees --limit 50 --offset 0
 /tmp/ploos-commerce products stats
+/tmp/ploos-commerce products integrity
 ```
 
 Use `all` or omit the selector to process all configured feeds. Validation checks and counts entries without writing to SQLite. Import and validation emit one JSON report per store, including attempts, outcome, counts and currency breakdown when available, and a structured failure code when applicable. A failed one-shot batch exits nonzero after processing the remaining stores. Status shows each store’s latest recorded attempt alongside its last successful catalog and UTC freshness.

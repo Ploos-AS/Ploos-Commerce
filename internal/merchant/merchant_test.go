@@ -423,3 +423,29 @@ func TestPublicationKeepsReadableSnapshotWhileGenerating(t *testing.T) {
 		t.Fatal("reader did not see completed replacement")
 	}
 }
+
+func TestPrivatePinterestSnapshotDownload(t *testing.T) {
+	now := time.Date(2026, 12, 9, 8, 0, 0, 0, time.UTC)
+	private := profile("pinterest", "cattees", "cattees")
+	private.Public, private.Approved = false, false
+	cfg := loadFixtureConfig(t, rawConfig(t.TempDir(), private))
+	service := Service{Config: cfg, Source: &fixtureSource{items: productsFixture(t, now)}, now: func() time.Time { return now }}
+	definition := service.Definitions("pinterest/cattees")[0]
+	if _, err := service.Generate(t.Context(), definition, false); err != nil {
+		t.Fatal(err)
+	}
+	var csvData strings.Builder
+	if err := service.WriteSnapshot(definition, &csvData); err != nil {
+		t.Fatal(err)
+	}
+	if count, err := ValidatePinterestCSV(strings.NewReader(csvData.String())); err != nil || count != 2 {
+		t.Fatalf("private CSV: %d products; %v", count, err)
+	}
+	if response := requestFeed(service, http.MethodGet, definition.Path, nil); response.Code != 404 {
+		t.Fatalf("private feed returned HTTP %d", response.Code)
+	}
+	now = now.Add(25 * time.Hour)
+	if err := service.WriteSnapshot(definition, &csvData); err == nil {
+		t.Fatal("download served an expired snapshot")
+	}
+}

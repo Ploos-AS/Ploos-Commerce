@@ -148,7 +148,7 @@ The production portal environment must match the worker’s feed URLs and truste
 ```sh
 docker run --rm --pull=never --env-file /etc/ploos-commerce/worker.env \
   --mount "type=volume,src=$approved_catalog_volume,dst=/catalog" \
-  --cpus=1 --memory=512m --memory-swap=512m --pids-limit=128 \
+  --cpus=0.5 --memory=512m --memory-swap=512m --pids-limit=128 \
   --entrypoint /usr/local/bin/ploos-commerce "$approved_image" feeds import cattees
 ```
 

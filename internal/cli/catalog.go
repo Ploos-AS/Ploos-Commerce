@@ -19,10 +19,13 @@ const catalogUsage = `Usage:
   ploos-commerce feeds list
   ploos-commerce feeds validate [store|all]
   ploos-commerce feeds import [store|all]
+  ploos-commerce feeds validate-file <store> <path>
+  ploos-commerce feeds import-file <store> <path>
   ploos-commerce feeds status
   ploos-commerce feeds schedule
   ploos-commerce products list [--store slug] [--limit 50] [--offset 0]
   ploos-commerce products stats
+  ploos-commerce products integrity
 `
 
 func runCatalog(ctx context.Context, args []string, out io.Writer, env func(string) string) error {
@@ -65,6 +68,29 @@ func runCatalog(ctx context.Context, args []string, out io.Writer, env func(stri
 	switch command {
 	case "feeds validate", "feeds import", "feeds schedule":
 		return runImports(ctx, command, args[2:], stores, options, encoder, env)
+	case "feeds validate-file", "feeds import-file":
+		if len(args) != 4 || !validStore(args[2]) || args[3] == "" {
+			return errors.New("specify an enabled store and a local feed path; run ploos-commerce feeds help")
+		}
+		for _, store := range stores {
+			if store.Slug == args[2] {
+				return runFileImport(ctx, store, args[3], options, encoder, command == "feeds validate-file")
+			}
+		}
+	case "products integrity":
+		if len(args) != 2 {
+			return errors.New("unexpected arguments; run ploos-commerce feeds help")
+		}
+		db, err := feeds.OpenReadOnly(ctx, options.DBPath)
+		if err != nil {
+			return err
+		}
+		defer db.Close()
+		if err := db.CheckIntegrity(ctx); err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(out, "ok")
+		return err
 	case "feeds status", "products stats":
 		if len(args) != 2 {
 			return errors.New("unexpected arguments; run ploos-commerce feeds help")
@@ -192,4 +218,21 @@ func runImports(ctx context.Context, command string, args []string, stores []por
 		case <-timer.C:
 		}
 	}
+}
+
+func runFileImport(ctx context.Context, store portal.Store, filename string, options feeds.Options, encoder *json.Encoder, validateOnly bool) error {
+	fetcher, err := feeds.NewFetcher(nil, options.Timeout, options.MaxBytes, options.MaxProducts)
+	if err != nil {
+		return err
+	}
+	engine := feeds.Engine{Fetcher: fetcher}
+	if !validateOnly {
+		engine.DB, err = feeds.Open(ctx, options.DBPath)
+		if err != nil {
+			return err
+		}
+		defer engine.DB.Close()
+	}
+	report, err := engine.RunFile(ctx, store, filename, validateOnly)
+	return errors.Join(err, encoder.Encode(report))
 }

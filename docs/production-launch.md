@@ -42,11 +42,13 @@ Use the [production manifest](../deploy/ploos-deploy.production.example.json) wi
 
 ## Scheduled worker
 
-Use [the systemd service example](../deploy/ploos-commerce-feeds.service.example) on the approved Docker host. It runs the same approved image as the portal, with one CPU, a 512 MiB hard memory cap and 128 process slots. The worker imports configured sources and regenerates enabled merchant exports after each batch. Use a worker network with allowed outbound HTTPS. The worker publishes no host ports.
+Use [the systemd service example](../deploy/ploos-commerce-feeds.service.example) on the approved Docker host. It runs the same approved image as the portal, with 0.5 vCPU, a 512 MiB hard memory cap and 128 process slots. The worker imports configured sources and regenerates enabled merchant exports after each batch. Use a worker network with allowed outbound HTTPS. The worker publishes no host ports.
 
 - Set `COMMERCE_IMAGE` and `COMMERCE_CATALOG_VOLUME` in `/etc/ploos-commerce/worker-runtime.env` to the reviewed digest and existing rendered volume name. Verify both with Docker before enabling the service.
 - Configure `COMMERCE_CATALOG_DB=/catalog/commerce.sqlite3`, `FEED_IMPORT_INTERVAL`, the verified source URLs and `FEED_TRUSTED_HOSTS` in `/etc/ploos-commerce/worker.env`. The usual starting interval is six hours, subject to the freshness thresholds and upstream agreement. Set `MERCHANT_FEED_CONFIG` when using exports, `GOMEMLIMIT=384MiB` and `GOMAXPROCS=1`.
 - Run one scheduler per shared catalog. Run a validated one-shot import before enabling the service. Inspect `feeds status` and `merchant diagnostics` after a scheduled cycle. Monitor absent imports and expiring exports, because a running scheduler can still have upstream failures.
+
+For Live Product Catalog v0.3, use the [v0.3 upgrade and manual import procedure](live-product-catalog-v0.3.md#forseti-qualification-and-upgrade).
 
 ## Upgrade from v0.1 to Merchant Readiness v0.2
 

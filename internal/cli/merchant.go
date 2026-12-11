@@ -9,6 +9,7 @@ import (
 
 	"github.com/Ploos-AS/Ploos-Commerce/internal/feeds"
 	"github.com/Ploos-AS/Ploos-Commerce/internal/merchant"
+	"github.com/Ploos-AS/Ploos-Commerce/internal/readiness"
 )
 
 const merchantUsage = `Usage:
@@ -17,6 +18,8 @@ const merchantUsage = `Usage:
   ploos-commerce merchant readiness [--json] [--live] [--platform name] [--pinterest-csv path]
   ploos-commerce merchant validate [platform/name|all]
   ploos-commerce merchant generate [platform/name|all]
+  ploos-commerce merchant download <platform/name>
+  ploos-commerce merchant validate-pinterest-csv <path>
 `
 
 func runMerchant(ctx context.Context, args []string, out io.Writer, env func(string) string) error {
@@ -26,6 +29,17 @@ func runMerchant(ctx context.Context, args []string, out io.Writer, env func(str
 	}
 	if args[0] == "readiness" {
 		return runReadiness(ctx, args[1:], out, env)
+	}
+	if args[0] == "validate-pinterest-csv" {
+		if len(args) != 2 {
+			return errors.New("specify one local Pinterest CSV path")
+		}
+		finding := pinterestCSVFinding(args[1])
+		err := json.NewEncoder(out).Encode(finding)
+		if finding.Level != readiness.Pass {
+			return errors.Join(err, errors.New("Pinterest CSV validation failed"))
+		}
+		return err
 	}
 	cfg, err := merchant.Load(env)
 	if err != nil {
@@ -43,6 +57,15 @@ func runMerchant(ctx context.Context, args []string, out io.Writer, env func(str
 			return err
 		}
 		return encoder.Encode(info)
+	case "download":
+		if len(args) != 2 || args[1] == "" || args[1] == "all" {
+			return errors.New("specify one enabled merchant feed as platform/name")
+		}
+		definitions := service.Definitions(args[1])
+		if len(definitions) != 1 {
+			return errors.New("no enabled merchant feed matches the selection")
+		}
+		return service.WriteSnapshot(definitions[0], out)
 	case "validate", "generate":
 		if len(args) > 2 {
 			return errors.New("unexpected arguments; run ploos-commerce merchant help")

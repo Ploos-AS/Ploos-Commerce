@@ -117,6 +117,31 @@ func (s Service) FeedInfo(diagnostics bool) ([]FeedInfo, error) {
 	return info, nil
 }
 
+// WriteSnapshot copies a current generated feed without changing its visibility.
+func (s Service) WriteSnapshot(d Definition, destination io.Writer) error {
+	file, _, size, err := s.currentSnapshot(d)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	_, err = io.Copy(destination, io.NewSectionReader(file, snapshotHeader, size))
+	return err
+}
+
+func (s Service) currentSnapshot(d Definition) (*os.File, snapshot, int64, error) {
+	file, header, err := openSnapshot(s.path(d, ".snapshot"))
+	if err != nil {
+		return nil, snapshot{}, 0, err
+	}
+	info, err := file.Stat()
+	if err != nil || info.Size() <= snapshotHeader || header.Fingerprint != d.fingerprint ||
+		!s.clock().Before(header.ValidUntil) {
+		file.Close()
+		return nil, snapshot{}, 0, errors.New("feed snapshot is unavailable, expired or does not match the profile")
+	}
+	return file, header, info.Size() - snapshotHeader, nil
+}
+
 func readJSON(path string, out any) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
