@@ -111,7 +111,17 @@ stop_portal() {
 }
 
 seed_volume "$original" baseline
+start_portal "$original" "$rollback_image"
+assert_page /stores/cattees/products '249.00 NOK'
+docker exec "$portal" ploos-commerce merchant generate json/cattees | jq -e '.status == "generated"' >/dev/null
+assert_feed 249.00
+stop_portal
+with_volume "$original" -ec 'tar -C /catalog -czf - .' > "$scratch/catalog.tgz"
+(cd "$scratch" && sha256sum catalog.tgz > catalog.tgz.sha256)
+docker rm "$portal" >/dev/null
+
 start_portal "$original" "$image"
+assert_feed 249.00
 docker exec "$portal" id -u | grep -E '^[1-9][0-9]*$' >/dev/null
 docker inspect "$portal" | jq -e --slurpfile policy "$policy" '
   .[0] as $c | $policy[0] as $p |
@@ -135,6 +145,7 @@ assert_page '/products?q=moon&brand=cattees&currency=NOK&min=9999' 'No products 
 assert_page '/products/cattees/g-c2hpcnQ' 'Shop at CatTees'
 assert_page /about '931 173 723'
 assert_page /terms 'sprd.net AG'
+assert_page /how-purchasing-works 'Placing an order'
 assert_page /shopping-and-delivery 'Payment'
 assert_page /returns-and-refunds 'order number'
 assert_page /contact 'Order support'
@@ -167,8 +178,6 @@ wait_portal
 assert_feed 249.00
 assert_page /stores/cattees/products '249.00 NOK'
 stop_portal
-with_volume "$original" -ec 'tar -C /catalog -czf - .' > "$scratch/catalog.tgz"
-(cd "$scratch" && sha256sum catalog.tgz > catalog.tgz.sha256)
 docker rm "$portal" >/dev/null
 
 seed_volume "$candidate" candidate

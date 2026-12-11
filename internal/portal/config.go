@@ -5,12 +5,18 @@ import (
 	"fmt"
 	"net/mail"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
+
+	"golang.org/x/text/currency"
+	"golang.org/x/text/language"
 )
 
 type SiteSettings struct {
+	CompanyWebsite, Support                   string
+	PrivacyEmailExplicit                      bool
 	Origin, Email, PrivacyEmail, LogRetention string
 	Google, Pinterest, Microsoft, Meta        string
 }
@@ -39,6 +45,15 @@ func LoadSiteSettings(getenv func(string) string) (SiteSettings, error) {
 	}
 	u, _ := url.Parse(s.Origin)
 	var problems []error
+	s.CompanyWebsite = getenv("PORTAL_COMPANY_WEBSITE")
+	if s.CompanyWebsite == "" {
+		s.CompanyWebsite = CompanyWebsite
+	}
+	s.Support = strings.TrimSpace(getenv("PORTAL_SUPPORT_INFORMATION"))
+	s.PrivacyEmailExplicit = s.PrivacyEmail != ""
+	if s.CompanyWebsite != "" && !httpsURL(s.CompanyWebsite) {
+		problems = append(problems, errors.New("PORTAL_COMPANY_WEBSITE must be an HTTPS URL"))
+	}
 	if !httpsURL(s.Origin) || u.Path != "" || u.ForceQuery || u.RawQuery != "" || strings.Contains(s.Origin, "#") {
 		problems = append(problems, errors.New("PORTAL_ORIGIN must be an HTTPS origin"))
 	}
@@ -84,6 +99,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 type StoreConfiguration struct {
 	Store
 	StorefrontError, FeedError error
+	DirectoryError             error
 }
 
 // InspectStores returns configuration issues per brand without stopping on the first error.
@@ -92,7 +108,47 @@ func InspectStores(getenv func(string) string) []StoreConfiguration {
 	for _, s := range registry {
 		prefix := "STORE_" + strings.ToUpper(s.Slug) + "_"
 		s.ShopURL, s.FeedURL, s.Seller, s.TermsURL = getenv(prefix+"URL"), getenv(prefix+"FEED_URL"), strings.TrimSpace(getenv(prefix+"SELLER")), getenv(prefix+"TERMS_URL")
+		s.Provider = "Spreadshop"
+		s.Enabled = true
+		if raw := getenv(prefix + "ENABLED"); raw != "" {
+			enabled, err := strconv.ParseBool(raw)
+			if err != nil {
+				stores = append(stores, StoreConfiguration{Store: s, DirectoryError: fmt.Errorf("%sENABLED must be a boolean", prefix)})
+				continue
+			}
+			s.Enabled = enabled
+		}
+		s.LogoURL = getenv(prefix + "LOGO_URL")
+		s.ShippingURL, s.ReturnsURL, s.SupportURL = getenv(prefix+"SHIPPING_URL"), getenv(prefix+"RETURNS_URL"), getenv(prefix+"SUPPORT_URL")
+		s.Market, s.Language, s.Currency = getenv(prefix+"MARKET"), getenv(prefix+"LANGUAGE"), getenv(prefix+"CURRENCY")
+		s.VerificationReference = strings.TrimSpace(getenv(prefix + "VERIFICATION_REFERENCE"))
 		entry := StoreConfiguration{Store: s}
+		if !s.Enabled {
+			stores = append(stores, entry)
+			continue
+		}
+		for _, field := range []struct{ key, value string }{
+			{"LOGO_URL", s.LogoURL}, {"SHIPPING_URL", s.ShippingURL}, {"RETURNS_URL", s.ReturnsURL}, {"SUPPORT_URL", s.SupportURL},
+		} {
+			if field.value != "" && !httpsURL(field.value) {
+				entry.DirectoryError = errors.Join(entry.DirectoryError, fmt.Errorf("%s%s must be an HTTPS URL", prefix, field.key))
+			}
+		}
+		if s.Market != "" {
+			if market, err := language.ParseRegion(s.Market); err != nil || !market.IsCountry() || market.String() != s.Market {
+				entry.DirectoryError = errors.Join(entry.DirectoryError, fmt.Errorf("%sMARKET must be an uppercase ISO country code", prefix))
+			}
+		}
+		if s.Language != "" {
+			if _, err := language.Parse(s.Language); err != nil {
+				entry.DirectoryError = errors.Join(entry.DirectoryError, fmt.Errorf("%sLANGUAGE must be a BCP 47 language tag", prefix))
+			}
+		}
+		if s.Currency != "" {
+			if code, err := currency.ParseISO(s.Currency); err != nil || code.String() != s.Currency || s.Currency == "XXX" {
+				entry.DirectoryError = errors.Join(entry.DirectoryError, fmt.Errorf("%sCURRENCY must be an uppercase ISO currency code", prefix))
+			}
+		}
 		if s.ShopURL != "" || s.Seller != "" || s.TermsURL != "" {
 			switch {
 			case !httpsURL(s.ShopURL) || s.Seller == "" || !httpsURL(s.TermsURL):
@@ -113,10 +169,12 @@ func InspectStores(getenv func(string) string) []StoreConfiguration {
 func LoadStores(getenv func(string) string) ([]Store, error) {
 	var stores []Store
 	for _, entry := range InspectStores(getenv) {
-		if err := errors.Join(entry.StorefrontError, entry.FeedError); err != nil {
+		if err := errors.Join(entry.StorefrontError, entry.FeedError, entry.DirectoryError); err != nil {
 			return nil, err
 		}
-		stores = append(stores, entry.Store)
+		if entry.Enabled {
+			stores = append(stores, entry.Store)
+		}
 	}
 	return stores, nil
 }

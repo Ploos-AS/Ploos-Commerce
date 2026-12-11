@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / "deploy"
 PLATFORMS = ("google", "pinterest", "microsoft", "meta")
 STORE_FIELDS = ("url", "seller", "terms_url", "feed_url")
+OPTIONAL_STORE_URLS = ("logo_url", "shipping_url", "returns_url", "support_url")
+OPTIONAL_STORE_FIELDS = (*OPTIONAL_STORE_URLS, "market", "language", "currency", "enabled", "verification_reference")
+OPTIONAL_PORTAL_FIELDS = ("company_website", "support_information")
 
 
 def load(path):
@@ -47,7 +50,7 @@ def validate_token(value, field, pattern):
 
 def prepare(values, output):
     reference = load(DEPLOY / "production-values.example.json")
-    if set(values) != set(reference):
+    if not set(reference) <= set(values) or set(values) - set(reference) - set(OPTIONAL_PORTAL_FIELDS):
         raise ValueError("values must have the same top-level fields as the example")
     if set(values["stores"]) != set(reference["stores"]):
         raise ValueError("include exactly the nine active store slugs")
@@ -88,6 +91,11 @@ def prepare(values, output):
                 env[key] = validate_token(value, field, r"[1-9][0-9]*(m|h)")
         else:
             notes.append(f"Missing verified {field}")
+    if value := values.get("company_website"):
+        verify_url(value, "company website")
+        env["PORTAL_COMPANY_WEBSITE"] = value
+    if value := values.get("support_information"):
+        env["PORTAL_SUPPORT_INFORMATION"] = clean_string(value, "support information")
     for platform in PLATFORMS:
         if token := values["verification"][platform]:
             env[f"{platform.upper()}_SITE_VERIFICATION"] = validate_token(
@@ -96,7 +104,7 @@ def prepare(values, output):
         else:
             notes.append(f"{platform} portal verification tag not configured")
     for slug, store in values["stores"].items():
-        if set(store) != set(STORE_FIELDS):
+        if not set(STORE_FIELDS) <= set(store) or set(store) - set(STORE_FIELDS) - set(OPTIONAL_STORE_FIELDS):
             raise ValueError(f"{slug} requires exactly {', '.join(STORE_FIELDS)}")
         missing[slug] = [field for field in STORE_FIELDS if not store[field]]
         storefront = STORE_FIELDS[:3]
@@ -111,6 +119,19 @@ def prepare(values, output):
                     approved_hosts.add(host)
             elif clean_string(value, field).casefold() in ("ploos as", "ploos commerce"):
                 raise ValueError(f"{slug} requires its contractual seller")
+            env[f"STORE_{slug.upper()}_{field.upper()}"] = value
+        for field in OPTIONAL_STORE_FIELDS:
+            value = store.get(field)
+            if value is None:
+                continue
+            if field == "enabled":
+                if not isinstance(value, bool):
+                    raise ValueError(f"{slug} enabled must be a boolean")
+                value = str(value).lower()
+            elif field in OPTIONAL_STORE_URLS:
+                verify_url(value, f"{slug} {field}")
+            else:
+                value = clean_string(value, f"{slug} {field}")
             env[f"STORE_{slug.upper()}_{field.upper()}"] = value
     if values["merchant_config_on_volume"]:
         env["MERCHANT_FEED_CONFIG"] = "/catalog/merchant-config.json"

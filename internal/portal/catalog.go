@@ -135,7 +135,7 @@ func stockStatus(raw string) (label, schema string) {
 func (c catalogWeb) card(p Product, key ProductKey, now time.Time) catalogCard {
 	brand := c.stores[key.Store]
 	card := catalogCard{Product: p, Href: productPath(key), StoreName: brand.Name,
-		Purchase: VerifiedProductURL(brand, p.URL), Stale: p.ImportedAt.IsZero() || now.Sub(p.ImportedAt) > c.maxAge,
+		Purchase: VerifiedProductURL(brand, p.URL), Stale: p.ImportedAt.IsZero() || p.ImportedAt.After(now) || !now.Before(p.ImportedAt.Add(c.maxAge)),
 		ShowPrice: amountPattern.MatchString(p.Price) && moneyCurrency.MatchString(p.Currency)}
 	card.Stock, _ = stockStatus(p.Availability)
 	if image := httpsLink(p.ImageURL); image != nil {
@@ -339,6 +339,9 @@ func (c catalogWeb) productSchema(detail catalogDetail, store Store) map[string]
 	product := map[string]any{
 		"@type": "Product", "name": card.Title, "description": card.Description,
 		"sku": card.ID, "url": canonical, "brand": map[string]string{"@type": "Brand", "name": store.Name},
+	}
+	if card.GoogleProductCategory != "" {
+		product["category"] = card.GoogleProductCategory
 	}
 	if card.Image != "" {
 		product["image"] = card.Image

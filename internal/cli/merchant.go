@@ -14,7 +14,7 @@ import (
 const merchantUsage = `Usage:
   ploos-commerce merchant list
   ploos-commerce merchant diagnostics
-  ploos-commerce merchant readiness [--json] [--live] [--platform name]
+  ploos-commerce merchant readiness [--json] [--live] [--platform name] [--pinterest-csv path]
   ploos-commerce merchant validate [platform/name|all]
   ploos-commerce merchant generate [platform/name|all]
 `

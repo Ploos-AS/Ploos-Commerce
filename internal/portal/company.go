@@ -6,13 +6,14 @@ const (
 	CompanyName      = "Ploos AS"
 	CompanyNumber    = "931 173 723"
 	CompanyAddress   = "Nedre Høgåsen 2, 4440 Tonstad, Norway"
+	CompanyWebsite   = "https://www.ploos.no/"
 	CompanyRegister  = "https://virksomhet.brreg.no/en/oppslag/enheter/931173723"
 )
 
 type companyInformation struct {
-	Name, Number, Address, Register string
+	Name, Number, Address, Register, TradingName, Website, Support string
 }
 
-func company() companyInformation {
-	return companyInformation{CompanyName, CompanyNumber, CompanyAddress, CompanyRegister}
+func company(settings SiteSettings) companyInformation {
+	return companyInformation{CompanyName, CompanyNumber, CompanyAddress, CompanyRegister, "Ploos Commerce", settings.CompanyWebsite, settings.Support}
 }

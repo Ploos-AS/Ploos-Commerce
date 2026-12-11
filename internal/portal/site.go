@@ -29,14 +29,15 @@ type page struct {
 
 var pages = []page{
 	{"home", "/", "Specialty merchandise", "Discover specialty merchandise and original designs from Ploos Commerce, a business of Ploos AS."},
-	{"stores", "/stores", "Our Stores", "Explore the nine specialty stores from Ploos Commerce."},
+	{"stores", "/stores", "Our Stores", "Explore specialty stores from Ploos Commerce."},
 	{"collections", "/collections", "Collections", "Explore Ploos Commerce stores by theme."},
 	{"about", "/about", "About Ploos Commerce", "Meet the Ploos AS business behind our specialty merchandise stores."},
 	{"shopping", "/shopping-and-delivery", "Shopping and Delivery", "Find out where to order and how to check delivery information."},
+	{"purchase", "/how-purchasing-works", "How Purchasing Works", "Learn who sells your order and where checkout takes place."},
 	{"returns", "/returns-and-refunds", "Returns and Refunds", "Find the returns information and support for your Spreadshop order."},
 	{"contact", "/contact", "Contact", "Find help with a Spreadshop order or contact Ploos Commerce."},
 	{"privacy", "/privacy", "Privacy Policy", "Learn how this portal and the shops you visit handle information."},
-	{"terms", "/terms", "Terms and Conditions", "Find the terms for purchases made in the linked Spreadshop storefronts."},
+	{"terms", "/terms", "Terms of Use", "Read the portal terms and find the applicable seller’s purchase terms."},
 }
 
 type productView struct {
@@ -150,15 +151,19 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 	}
 
 	newView := func(p page, s Store) pageView {
-		return pageView{
+		view := pageView{
 			page: p, Lang: "en", Canonical: cfg.Origin + p.Path, Logo: cfg.Origin + logoPath,
 			Email: cfg.Email, Google: cfg.Google, Pinterest: cfg.Pinterest,
-			Microsoft: cfg.Microsoft, Meta: cfg.Meta, Company: company(),
-			PrivacyEmail: cfg.PrivacyEmail, LogRetention: cfg.LogRetention,
-			Navigation: []link{{"/products", "Products"}, {"/stores", "Our Stores"}, {"/collections", "Collections"}, {"/about", "About"}},
-			Footer:     []link{{"/shopping-and-delivery", "Shopping and Delivery"}, {"/returns-and-refunds", "Returns and Refunds"}, {"/contact", "Contact"}, {"/terms", "Terms and Conditions"}, {"/privacy", "Privacy Policy"}},
-			Store:      s, Stores: cfg.stores, Collections: groups, Schema: structuredData(cfg, p, s, logoPath),
+			Microsoft: cfg.Microsoft, Meta: cfg.Meta, Company: company(cfg.SiteSettings),
+			LogRetention: cfg.LogRetention,
+			Navigation:   []link{{"/products", "Products"}, {"/stores", "Our Stores"}, {"/collections", "Collections"}, {"/about", "About"}},
+			Footer:       []link{{"/about", "About"}, {"/how-purchasing-works", "How Purchasing Works"}, {"/shopping-and-delivery", "Shipping and Delivery"}, {"/returns-and-refunds", "Returns and Refunds"}, {"/contact", "Contact"}, {"/terms", "Terms of Use"}, {"/privacy", "Privacy Policy"}},
+			Store:        s, Stores: cfg.stores, Collections: groups, Schema: structuredData(cfg, p, s, logoPath),
 		}
+		if cfg.PrivacyEmailExplicit {
+			view.PrivacyEmail = cfg.PrivacyEmail
+		}
+		return view
 	}
 	render := func(w http.ResponseWriter, r *http.Request, view pageView) {
 		var output bytes.Buffer
@@ -247,7 +252,8 @@ type urlSet struct {
 
 func structuredData(cfg config, p page, store Store, logoPath string) map[string]any {
 	orgID := cfg.Origin + "/#organization"
-	org := map[string]any{"@type": "Organization", "@id": orgID, "name": "Ploos Commerce", "url": cfg.Origin + "/", "logo": cfg.Origin + logoPath, "parentOrganization": map[string]string{"@type": "Organization", "name": CompanyName, "identifier": CompanyNumber, "address": CompanyAddress, "sameAs": CompanyRegister}}
+	identity := company(cfg.SiteSettings)
+	org := map[string]any{"@type": "Organization", "@id": orgID, "name": identity.TradingName, "url": cfg.Origin + "/", "logo": cfg.Origin + logoPath, "parentOrganization": map[string]string{"@type": "Organization", "name": CompanyName, "identifier": CompanyNumber, "address": identity.Address, "url": identity.Website, "sameAs": identity.Register}}
 	site := map[string]any{"@type": "WebSite", "@id": cfg.Origin + "/#website", "name": "Ploos Commerce", "url": cfg.Origin + "/", "publisher": map[string]string{"@id": orgID}, "inLanguage": "en"}
 	graph := []any{org, site}
 	if p.Kind == "stores" {
@@ -259,6 +265,9 @@ func structuredData(cfg config, p page, store Store, logoPath string) map[string
 	}
 	if p.Kind == "store" {
 		brand := map[string]string{"@type": "Brand", "name": store.Name, "description": store.Description, "url": cfg.Origin + p.Path}
+		if store.LogoURL != "" {
+			brand["logo"] = store.LogoURL
+		}
 		if store.ShopURL != "" {
 			brand["sameAs"] = store.ShopURL
 		}

@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26.x'
+          go-version: '1.26.12'
           cache: false
       - name: Formatting
         run: |
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26.x'
+          go-version: '1.26.12'
           cache: false
       - run: docker build -t ploos-portal:ci .
       - name: Smoke test portal container
@@ -65,7 +65,9 @@ jobs:
           docker exec ploos-portal ploos-commerce products stats | grep -Fx '[]'
           curl --fail --silent --show-error "$url"/stores/backswing | grep -F 'BackSwing'
           curl --fail --silent --show-error "$url"/readyz | grep -Fx 'ready'
-          curl --fail --silent --show-error "$url"/terms | grep -F 'sprd.net AG'
+          curl --fail --silent --show-error "$url"/terms | grep -F 'Storefront information pending'
+          curl --fail --silent --show-error "$url"/how-purchasing-works | grep -F 'Placing an order'
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$url"/feeds/pinterest/cattees.csv)" = 404
           curl --fail --silent --show-error "$url"/products | grep -F 'No products found'
           curl --fail --silent --show-error "$url"/sitemaps/products.xml | grep -F '<sitemapindex'
           curl --fail --silent --show-error "$url"/assets/branding/ploos-commerce.png -o /tmp/portal-logo.png

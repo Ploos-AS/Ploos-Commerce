@@ -128,6 +128,36 @@ func TestPlatformExports(t *testing.T) {
 				w.Header().Get("X-Feed-Product-Count") == "" || w.Header().Get("Last-Modified") == "" {
 				t.Fatalf("HTTP %d %v %s", w.Code, w.Header(), data)
 			}
+			if d.Platform == "pinterest" {
+				if valid, err := ValidatePinterestCSV(strings.NewReader(data)); err != nil || valid != count {
+					t.Fatalf("Pinterest CSV validation: %d rows, %v", valid, err)
+				}
+				rows, err := csv.NewReader(strings.NewReader(data)).ReadAll()
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, invalid := range []struct {
+					column, value, problem string
+				}{
+					{"id", rows[1][0], "duplicate id"},
+					{"price", "0 NOK", "price or currency"},
+					{"availability", "backorder", "availability"},
+					{"image_link", "https://img.example.test/a,b.png", "image_link"},
+					{"link", "file:///product", "link"},
+					{"size", "", "inconsistent_variant_group"},
+				} {
+					changed := slices.Clone(rows[2])
+					changed[slices.Index(rows[0], invalid.column)] = invalid.value
+					var csvData strings.Builder
+					if err := csv.NewWriter(&csvData).WriteAll([][]string{rows[0], rows[1], changed}); err != nil {
+						t.Fatal(err)
+					}
+					if _, err := ValidatePinterestCSV(strings.NewReader(csvData.String())); err == nil || !strings.Contains(err.Error(), invalid.problem) {
+						t.Errorf("%s: unexpected validation result %v", invalid.column, err)
+					}
+				}
+			}
+
 			switch d.Platform {
 			case "google":
 				var doc struct {
