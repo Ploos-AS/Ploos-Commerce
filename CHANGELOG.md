@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4 — Commerce Admin
+
+- Added a private web console for the nine active stores, catalog management, collections, business settings, merchant readiness and audit history.
+- Added source-scoped feed validation and explicit SHA-256 snapshot approval for asynchronous imports. Existing CatTees data remains compatible.
+- Added persistent product visibility and featured ordering alongside the existing source records.
+- Added private Pinterest CSV generation and kept the production scheduler and public merchant feeds disabled for admin activation.
+
+See the [Commerce Admin guide](docs/commerce-admin-v0.4.md).
+
 ## v0.3 — Live Product Catalog
 
 - Added local RSS and gzip validation and import using the existing store-scoped atomic replacement and import reports.

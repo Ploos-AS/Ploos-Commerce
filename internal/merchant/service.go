@@ -400,3 +400,15 @@ func (s Service) writeStatus(d Definition, report Report) error {
 	}
 	return nil
 }
+
+// ReadSnapshot opens a fresh private or public export for local preview or validation.
+func (s Service) ReadSnapshot(d Definition) (io.ReadCloser, error) {
+	file, _, size, err := s.currentSnapshot(d)
+	if err != nil {
+		return nil, err
+	}
+	return struct {
+		io.Reader
+		io.Closer
+	}{io.NewSectionReader(file, snapshotHeader, size), file}, nil
+}

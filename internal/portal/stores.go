@@ -4,7 +4,7 @@ package portal
 type Store struct {
 	Slug, Name, Group, Description                              string
 	ShopURL, FeedURL, Seller, TermsURL                          string
-	BrandDomain, Category, LogoURL                              string
+	BrandDomain, Category, LogoURL, PublicSlug                  string
 	ShippingURL, ReturnsURL, SupportURL                         string
 	Provider, Market, Language, Currency, VerificationReference string
 	Enabled                                                     bool

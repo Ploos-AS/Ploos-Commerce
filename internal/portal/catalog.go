@@ -159,10 +159,20 @@ func (c catalogWeb) cards(items []CatalogItem, now time.Time, selectVariant bool
 	return out
 }
 
+func (c catalogWeb) activeSlugs() []string {
+	slugs := make([]string, 0, len(c.stores))
+	for slug := range c.stores {
+		slugs = append(slugs, slug)
+	}
+	slices.Sort(slugs)
+	return slugs
+}
+
 func (c catalogWeb) preview(ctx context.Context, query BrowseQuery) []catalogCard {
 	if c.source == nil {
 		return nil
 	}
+	query.Stores = c.activeSlugs()
 	items, err := c.source.Browse(ctx, query)
 	if err != nil {
 		log.Print("portal catalog preview unavailable")
@@ -210,7 +220,7 @@ func priceBound(value string) (*float64, error) {
 func (c catalogWeb) list(r *http.Request, store Store, action string) (catalogListing, error) {
 	values := r.URL.Query()
 	q := BrowseQuery{Store: store.Slug, Search: strings.TrimSpace(values.Get("q")), Category: values.Get("category"),
-		Currency: values.Get("currency"), Sort: values.Get("sort"), Limit: productPageSize + 1}
+		Currency: values.Get("currency"), Sort: values.Get("sort"), Limit: productPageSize + 1, Stores: c.activeSlugs()}
 	if store.Slug == "" {
 		q.Store = values.Get("brand")
 	}
@@ -400,8 +410,23 @@ func (c catalogWeb) routes(mux *http.ServeMux, newView func(page, Store) pageVie
 	}
 	mux.HandleFunc("GET /products", func(w http.ResponseWriter, r *http.Request) { list(w, r, Store{}) })
 	mux.HandleFunc("GET /stores/{store}/products", func(w http.ResponseWriter, r *http.Request) {
-		store, ok := c.stores[r.PathValue("store")]
-		if !ok {
+		slug := r.PathValue("store")
+		var store Store
+		for _, candidate := range c.stores {
+			if candidate.PublicSlug == slug {
+				store = candidate
+				break
+			}
+		}
+		if store.Slug == "" && c.stores[slug].Slug != "" {
+			path := brandProducts(c.stores[slug])
+			if r.URL.RawQuery != "" {
+				path += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, path, http.StatusMovedPermanently)
+			return
+		}
+		if store.Slug == "" {
 			http.NotFound(w, r)
 			return
 		}
@@ -454,7 +479,7 @@ func (c catalogWeb) routes(mux *http.ServeMux, newView func(page, Store) pageVie
 }
 
 func (c catalogWeb) home(ctx context.Context, view *pageView) {
-	view.Featured = c.preview(ctx, BrowseQuery{Limit: 4})
+	view.Featured = c.featured(ctx, 4)
 	view.Recent = c.preview(ctx, BrowseQuery{Sort: "recent", Limit: 4})
 	if c.source == nil {
 		view.FeaturedBrands = view.Stores[:min(3, len(view.Stores))]
@@ -493,4 +518,47 @@ func CatalogMaxAge(getenv func(string) string) (time.Duration, error) {
 		return 0, fmt.Errorf("PORTAL_CATALOG_MAX_AGE must be a positive duration")
 	}
 	return age, nil
+}
+
+func (c catalogWeb) featured(ctx context.Context, limit int) []catalogCard {
+	if c.source == nil {
+		return nil
+	}
+	if source, ok := c.source.(interface {
+		FeaturedProducts(context.Context, int) ([]CatalogItem, error)
+	}); ok {
+		items, err := source.FeaturedProducts(ctx, 100)
+		if err == nil {
+			cards := c.cards(items, time.Now(), false)
+			if len(cards) > 0 {
+				return cards[:min(len(cards), limit)]
+			}
+		}
+	}
+	var candidates []catalogCard
+	for _, store := range c.activeSlugs() {
+		candidates = append(candidates, c.preview(ctx, BrowseQuery{Store: store, Limit: 8})...)
+	}
+	var selected []catalogCard
+	stores, types := map[string]bool{}, map[string]bool{}
+	for len(selected) < limit && len(candidates) != 0 {
+		best, score := 0, -1
+		for i, candidate := range candidates {
+			weight := 0
+			if !stores[candidate.StoreSlug] {
+				weight += 2
+			}
+			if candidate.GoogleProductCategory != "" && !types[candidate.GoogleProductCategory] {
+				weight++
+			}
+			if weight > score {
+				best, score = i, weight
+			}
+		}
+		chosen := candidates[best]
+		stores[chosen.StoreSlug], types[chosen.GoogleProductCategory] = true, true
+		selected = append(selected, chosen)
+		candidates = slices.Delete(candidates, best, best+1)
+	}
+	return selected
 }

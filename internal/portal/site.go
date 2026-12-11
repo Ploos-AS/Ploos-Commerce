@@ -3,8 +3,10 @@ package portal
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"embed"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -52,6 +54,8 @@ type pageView struct {
 	Stores                                          []Store
 	Store                                           Store
 	Collections                                     []collection
+	Managed                                         []ManagedCollection
+	ManagedCollection                               *ManagedCollection
 	Products                                        []productView
 	Schema                                          map[string]any
 	Summaries                                       []CatalogSummary
@@ -66,7 +70,7 @@ type pageView struct {
 	NoIndex                                         bool
 }
 
-func storePath(s Store) string { return "/stores/" + s.Slug }
+func storePath(s Store) string { return "/stores/" + firstSetting(s.PublicSlug, s.Slug) }
 
 // New builds the public HTTP handler. A nil catalog leaves product listings disabled.
 func New(getenv func(string) string, assets fs.FS, catalog Catalog) (http.Handler, error) {
@@ -190,6 +194,10 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 			switch p.Kind {
 			case "home":
 				web.home(r.Context(), &view)
+			case "collections":
+				if managed, ok := products.(CollectionCatalog); ok {
+					view.Managed, _ = managed.ManagedCollections(r.Context())
+				}
 			case "store":
 				view.StorePreview = web.preview(r.Context(), BrowseQuery{Store: s.Slug, Limit: 4})
 			}
@@ -227,6 +235,46 @@ func newHandler(getenv func(string) string, assets fs.FS, catalog Catalog, summa
 	}
 	for _, s := range cfg.stores {
 		register(page{"store", storePath(s), s.Name, s.Description}, s)
+		if s.PublicSlug != s.Slug {
+			mux.HandleFunc("GET /stores/"+s.Slug, func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, storePath(s), http.StatusMovedPermanently)
+			})
+		}
+	}
+	if managed, ok := products.(CollectionCatalog); ok {
+		mux.HandleFunc("GET /collections/{slug}", func(w http.ResponseWriter, r *http.Request) {
+			collection, err := managed.ManagedCollection(r.Context(), r.PathValue("slug"))
+			if errors.Is(err, sql.ErrNoRows) {
+				http.NotFound(w, r)
+				return
+			}
+			if err != nil {
+				http.Error(w, "Collection unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			view := newView(page{"managed-collection", "/collections/" + collection.Slug, collection.Name, collection.Description}, Store{})
+			view.ManagedCollection = &collection
+			seen := map[string]bool{}
+			for _, key := range collection.Products {
+				if _, active := web.stores[key.Store]; !active {
+					continue
+				}
+				if item, err := products.Detail(r.Context(), key, "", 1, 0); err == nil {
+					card := web.card(item.Selected.Product, key, time.Now())
+					view.StorePreview = append(view.StorePreview, card)
+					seen[card.Href] = true
+				}
+			}
+			for _, slug := range collection.Brands {
+				for _, card := range web.preview(r.Context(), BrowseQuery{Store: slug, Limit: 4}) {
+					if !seen[card.Href] {
+						view.StorePreview = append(view.StorePreview, card)
+						seen[card.Href] = true
+					}
+				}
+			}
+			render(w, r, view)
+		})
 	}
 	sitemap, err := xml.Marshal(urlSet{XMLNS: sitemapNamespace, URLs: locations})
 	if err != nil {
@@ -253,7 +301,7 @@ type urlSet struct {
 func structuredData(cfg config, p page, store Store, logoPath string) map[string]any {
 	orgID := cfg.Origin + "/#organization"
 	identity := company(cfg.SiteSettings)
-	org := map[string]any{"@type": "Organization", "@id": orgID, "name": identity.TradingName, "url": cfg.Origin + "/", "logo": cfg.Origin + logoPath, "parentOrganization": map[string]string{"@type": "Organization", "name": CompanyName, "identifier": CompanyNumber, "address": identity.Address, "url": identity.Website, "sameAs": identity.Register}}
+	org := map[string]any{"@type": "Organization", "@id": orgID, "name": identity.TradingName, "url": cfg.Origin + "/", "logo": cfg.Origin + logoPath, "parentOrganization": map[string]any{"@type": "Organization", "name": identity.Name, "identifier": identity.Number, "address": map[string]string{"@type": "PostalAddress", "streetAddress": identity.Address, "addressCountry": identity.Country}, "url": identity.Website, "sameAs": identity.Register}}
 	site := map[string]any{"@type": "WebSite", "@id": cfg.Origin + "/#website", "name": "Ploos Commerce", "url": cfg.Origin + "/", "publisher": map[string]string{"@id": orgID}, "inLanguage": "en"}
 	graph := []any{org, site}
 	if p.Kind == "stores" {

@@ -63,14 +63,19 @@ type ProductKey struct {
 }
 
 type CatalogItem struct {
-	Key     ProductKey
-	Product Product
+	Key                    ProductKey
+	Product                Product
+	Hidden                 bool
+	Featured, VariantCount int
 }
 
 type BrowseQuery struct {
-	Store, Search, Category, Currency, Sort string
-	MinPrice, MaxPrice                      *float64
-	Limit, Offset                           int
+	Store, Search, Category, Currency, Sort   string
+	Group, Availability, Visibility, Featured string
+	Stores                                    []string
+	Admin                                     bool
+	MinPrice, MaxPrice                        *float64
+	Limit, Offset                             int
 }
 
 type ProductPage struct {
@@ -100,4 +105,17 @@ func (p Product) GroupKey() ProductKey {
 		return ProductKey{Store: p.StoreSlug, ID: p.ItemGroupID, Grouped: true}
 	}
 	return ProductKey{Store: p.StoreSlug, ID: p.ID}
+}
+
+// ManagedCollection contains references to store-scoped catalog groups.
+type ManagedCollection struct {
+	Slug, Name, Description, Cover string
+	Published                      bool
+	Brands                         []string
+	Products                       []ProductKey
+}
+
+type CollectionCatalog interface {
+	ManagedCollections(context.Context) ([]ManagedCollection, error)
+	ManagedCollection(context.Context, string) (ManagedCollection, error)
 }

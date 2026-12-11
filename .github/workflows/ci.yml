@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -B -m unittest discover -s scripts/qualification
-      - run: bash -n scripts/qualification/acceptance.sh && bash -n scripts/qualification/deployment.sh
+      - run: bash -n scripts/qualification/acceptance.sh && bash -n scripts/qualification/deployment.sh && bash -n scripts/qualification/admin-scale.sh
   go:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -54,7 +54,7 @@ jobs:
         with:
           go-version: '1.26.12'
           cache: false
-      - run: docker build -t ploos-portal:ci .
+      - run: docker build --build-arg "SOURCE_REVISION=$GITHUB_SHA" -t ploos-portal:ci .
       - name: Smoke test portal container
         run: |
           docker run --detach --name ploos-portal -e COMMERCE_CATALOG_DB=/catalog/ci.sqlite3 -p 127.0.0.1::8080 ploos-portal:ci
@@ -76,6 +76,11 @@ jobs:
         env:
           PLOOS_ACCEPT_DISPOSABLE: "1"
         run: bash scripts/qualification/acceptance.sh ploos-portal:ci
+
+      - name: Commerce Admin scale qualification
+        env:
+          PLOOS_ACCEPT_DISPOSABLE: "1"
+        run: bash scripts/qualification/admin-scale.sh ploos-portal:ci
 
       - name: Validate and run the production Compose configuration
         env:

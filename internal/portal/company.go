@@ -11,9 +11,17 @@ const (
 )
 
 type companyInformation struct {
-	Name, Number, Address, Register, TradingName, Website, Support string
+	Name, Number, Address, Register, TradingName, Website, Support, Country, Legal, Privacy string
 }
 
 func company(settings SiteSettings) companyInformation {
-	return companyInformation{CompanyName, CompanyNumber, CompanyAddress, CompanyRegister, "Ploos Commerce", settings.CompanyWebsite, settings.Support}
+	register := ""
+	if settings.Number == CompanyNumber {
+		register = CompanyRegister
+	}
+	return companyInformation{
+		Name: settings.LegalName, Number: settings.Number, Address: settings.Address, Register: register,
+		TradingName: settings.TradingName, Website: settings.CompanyWebsite, Support: settings.Support,
+		Country: settings.Country, Legal: settings.LegalInformation, Privacy: settings.PrivacyInformation,
+	}
 }

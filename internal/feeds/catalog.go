@@ -59,6 +59,18 @@ func (d *Database) Browse(ctx context.Context, q portal.BrowseQuery) ([]portal.C
 	order := "i." + field + direction
 	var where []string
 	var args []any
+	if d.overrides && !q.Admin {
+		where = append(where, "NOT EXISTS (SELECT 1 FROM catalog_overrides o WHERE o.store=i.store AND o.grouped=i.grouped AND o.group_key=i.group_key AND o.hidden)")
+	}
+	if q.Stores != nil {
+		if len(q.Stores) == 0 {
+			return nil, nil
+		}
+		where = append(where, "i.store IN ("+strings.Repeat("?,", len(q.Stores)-1)+"?)")
+		for _, store := range q.Stores {
+			args = append(args, store)
+		}
+	}
 	add := func(predicate string, value any) {
 		where = append(where, predicate)
 		args = append(args, value)
@@ -78,6 +90,20 @@ func (d *Database) Browse(ctx context.Context, q portal.BrowseQuery) ([]portal.C
 	if q.MaxPrice != nil {
 		add("i.price <= ?", *q.MaxPrice)
 	}
+	if q.Group != "" {
+		add("i.group_key = ?", q.Group)
+	}
+	if q.Availability != "" {
+		add("(SELECT replace(p.payload ->> 'availability','_',' ') FROM products p WHERE p.store=i.store AND p.id=i.id) = ?", q.Availability)
+	}
+	if q.Admin && d.overrides {
+		if q.Visibility != "" {
+			add("COALESCE((SELECT o.hidden FROM catalog_overrides o WHERE o.store=i.store AND o.grouped=i.grouped AND o.group_key=i.group_key),0) = ?", q.Visibility == "hidden")
+		}
+		if q.Featured != "" {
+			add("(COALESCE((SELECT o.featured FROM catalog_overrides o WHERE o.store=i.store AND o.grouped=i.grouped AND o.group_key=i.group_key),0)>0) = ?", q.Featured == "featured")
+		}
+	}
 	if q.Search != "" {
 		expression := searchExpression(q.Search)
 		if expression == "" {
@@ -92,7 +118,7 @@ func (d *Database) Browse(ctx context.Context, q portal.BrowseQuery) ([]portal.C
 	// Unfiltered browse joins the precomputed representative per group. Filtered
 	// browse ranks matched variants only so a card always represents a match.
 	var selection string
-	if q.Search == "" && q.Category == "" && q.Currency == "" && q.MinPrice == nil && q.MaxPrice == nil {
+	if q.Search == "" && q.Category == "" && q.Currency == "" && q.MinPrice == nil && q.MaxPrice == nil && q.Availability == "" {
 		selection = `SELECT i.store, i.representative AS id, i.grouped, i.group_key, i.` + field + ` AS ordering FROM catalog_groups i` +
 			conditions + " ORDER BY " + order + ", i.store, i.grouped, i.group_key LIMIT ? OFFSET ?"
 	} else {
@@ -106,9 +132,15 @@ func (d *Database) Browse(ctx context.Context, q portal.BrowseQuery) ([]portal.C
 			") i WHERE i.variant_rank = 1 ORDER BY " + order + ", i.store, i.grouped, i.group_key LIMIT ? OFFSET ?"
 	}
 	// The bounded subquery selects IDs before loading any full product payloads.
-	rows, err := d.db.QueryContext(ctx, `SELECT b.store, b.grouped, b.group_key, p.payload
-		FROM (`+selection+`) b CROSS JOIN products p ON p.store = b.store AND p.id = b.id
-		ORDER BY b.ordering`+direction+`, b.store, b.grouped, b.group_key`,
+	extra, join := ",0,0,0", ""
+	if q.Admin && d.overrides {
+		extra = `,COALESCE(o.hidden,0),COALESCE(o.featured,0),
+			(SELECT COUNT(*) FROM product_index i WHERE i.store=b.store AND i.grouped=b.grouped AND i.group_key=b.group_key)`
+		join = " LEFT JOIN catalog_overrides o ON o.store=b.store AND o.grouped=b.grouped AND o.group_key=b.group_key"
+	}
+	rows, err := d.db.QueryContext(ctx, `SELECT b.store, b.grouped, b.group_key, p.payload`+extra+
+		` FROM (`+selection+`) b CROSS JOIN products p ON p.store = b.store AND p.id = b.id`+join+
+		` ORDER BY b.ordering`+direction+`, b.store, b.grouped, b.group_key`,
 		append(args, q.Limit, q.Offset)...)
 	if err != nil {
 		return nil, err
@@ -118,7 +150,7 @@ func (d *Database) Browse(ctx context.Context, q portal.BrowseQuery) ([]portal.C
 	for rows.Next() {
 		var item portal.CatalogItem
 		var payload []byte
-		if err := rows.Scan(&item.Key.Store, &item.Key.Grouped, &item.Key.ID, &payload); err != nil {
+		if err := rows.Scan(&item.Key.Store, &item.Key.Grouped, &item.Key.ID, &payload, &item.Hidden, &item.Featured, &item.VariantCount); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal(payload, &item.Product); err != nil {
@@ -142,6 +174,9 @@ func (d *Database) Facets(ctx context.Context, store string) (portal.CatalogFace
 
 func (d *Database) facet(ctx context.Context, store, column string, limit int) ([]string, error) {
 	where := column + " <> ''"
+	if d.overrides {
+		where += " AND NOT EXISTS (SELECT 1 FROM catalog_overrides o WHERE o.store=product_index.store AND o.grouped=product_index.grouped AND o.group_key=product_index.group_key AND o.hidden)"
+	}
 	args := []any{}
 	if store != "" {
 		where += " AND store = ?"
@@ -164,15 +199,27 @@ func (d *Database) facet(ctx context.Context, store, column string, limit int) (
 }
 
 func (d *Database) Detail(ctx context.Context, key portal.ProductKey, variant string, limit, offset int) (portal.ProductPage, error) {
+	return d.detail(ctx, key, variant, limit, offset, d.overrides)
+}
+
+func (d *Database) AdminDetail(ctx context.Context, key portal.ProductKey, variant string, limit, offset int) (portal.ProductPage, error) {
+	return d.detail(ctx, key, variant, limit, offset, false)
+}
+
+func (d *Database) detail(ctx context.Context, key portal.ProductKey, variant string, limit, offset int, visibleOnly bool) (portal.ProductPage, error) {
 	var view portal.ProductPage
 	if !validPage(limit, offset, 100) {
 		return view, errors.New("invalid variant page bounds")
+	}
+	visibility := ""
+	if visibleOnly {
+		visibility = " AND NOT EXISTS (SELECT 1 FROM catalog_overrides WHERE store=?1 AND grouped=?2 AND group_key=?3 AND hidden)"
 	}
 	// One statement supplies the selected variant, one bounded page, and the
 	// color options from the same SQLite read snapshot.
 	rows, err := d.db.QueryContext(ctx, `WITH
 		group_info AS (
-			SELECT representative FROM catalog_groups WHERE store = ?1 AND grouped = ?2 AND group_key = ?3
+			SELECT representative FROM catalog_groups WHERE store = ?1 AND grouped = ?2 AND group_key = ?3`+visibility+`
 		),
 		selected AS (
 			SELECT i.id FROM product_index i JOIN group_info g
@@ -235,8 +282,8 @@ func (d *Database) ProductKeys(ctx context.Context, limit, offset int) ([]portal
 	if !validPage(limit, offset, 1000) {
 		return nil, fmt.Errorf("invalid sitemap page bounds")
 	}
-	rows, err := d.db.QueryContext(ctx, `SELECT store, grouped, group_key FROM catalog_groups
-		ORDER BY store, grouped, group_key LIMIT ? OFFSET ?`, limit, offset)
+	rows, err := d.db.QueryContext(ctx, `SELECT store, grouped, group_key FROM catalog_groups g`+d.visibleGroups()+
+		` ORDER BY store, grouped, group_key LIMIT ? OFFSET ?`, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -254,6 +301,6 @@ func (d *Database) ProductKeys(ctx context.Context, limit, offset int) ([]portal
 
 func (d *Database) ProductGroupCount(ctx context.Context) (int, error) {
 	var count int
-	err := d.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM catalog_groups").Scan(&count)
+	err := d.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM catalog_groups g"+d.visibleGroups()).Scan(&count)
 	return count, err
 }

@@ -71,7 +71,7 @@
   <div class="product-detail">
     {{template "catalog-image" .Detail.Card}}
     <div class="product-info">
-      <a href="/stores/{{.Store.Slug}}/products">{{.Store.Name}}</a>
+      <a href="/stores/{{.Store.PublicSlug}}/products">{{.Store.Name}}</a>
       <p class="product-description">{{.Detail.Card.Description}}</p>
       <p>{{if .Detail.Card.GoogleProductCategory}}{{.Detail.Card.GoogleProductCategory}}{{else}}{{.Store.Category}}{{end}}</p>
       <p>Product ID: {{.Detail.Card.ID}}</p>

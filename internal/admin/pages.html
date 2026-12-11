@@ -1,0 +1,188 @@
+{{define "layout"}}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · Ploos Commerce Admin</title><link rel="stylesheet" href="/admin/style.css"></head>
+<body>{{if eq .Section "login"}}
+<main class="login">
+  <img src="/assets/branding/ploos-commerce.png" alt="" width="58" height="58">
+  <h1>Commerce Admin</h1>
+  {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
+  <form method="post" action="/admin/login">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>Password<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+    <button>Sign in</button>
+  </form>
+</main>
+{{else}}
+<div class="shell"><aside>
+  <a href="/admin" class="brand"><img src="/assets/branding/ploos-commerce.png" alt="" width="38" height="38">Commerce Admin</a>
+  <nav aria-label="Administration">
+    <a href="/admin"{{if eq .Section "dashboard"}} aria-current="page"{{end}}>Dashboard</a>
+    <a href="/admin/stores"{{if or (eq .Section "stores") (eq .Section "store")}} aria-current="page"{{end}}>Stores</a>
+    <a href="/admin/products"{{if or (eq .Section "products") (eq .Section "source")}} aria-current="page"{{end}}>Products</a>
+    <a href="/admin/collections"{{if eq .Section "collections"}} aria-current="page"{{end}}>Collections</a>
+    <a href="/admin/imports"{{if eq .Section "imports"}} aria-current="page"{{end}}>Imports</a>
+    <a href="/admin/merchant"{{if eq .Section "merchant"}} aria-current="page"{{end}}>Merchant Center</a>
+    <a href="/admin/business"{{if eq .Section "business"}} aria-current="page"{{end}}>Business</a>
+    <a href="/admin/settings"{{if eq .Section "settings"}} aria-current="page"{{end}}>Settings</a>
+    <a href="/admin/system"{{if eq .Section "system"}} aria-current="page"{{end}}>System</a>
+    <a href="/admin/audit"{{if eq .Section "audit"}} aria-current="page"{{end}}>Audit Log</a>
+  </nav>
+  <div class="sidebar-actions"><a href="/">View public portal</a>
+  <form method="post" action="/admin/logout">{{template "csrf" .CSRF}}<button class="secondary">Sign out</button></form></div>
+</aside><main class="content"><h1>{{.Title}}</h1>
+{{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
+{{if eq .Section "dashboard"}}{{template "dashboard" .}}
+{{else if eq .Section "stores"}}{{template "store-table" .Data}}
+{{else if eq .Section "store"}}{{template "store" .}}
+{{else if eq .Section "imports"}}{{template "imports" .}}
+{{else if eq .Section "products"}}{{template "products" .}}
+{{else if eq .Section "source"}}{{template "source" .}}
+{{else if eq .Section "collections"}}{{template "collections" .}}
+{{else if eq .Section "merchant"}}{{template "merchant" .}}
+{{else if eq .Section "export-result"}}{{template "export-result" .Data}}
+{{else if eq .Section "system"}}{{template "system" .}}
+{{else if eq .Section "audit"}}{{template "audit" .Data}}
+{{else}}<form method="post" class="panel form-grid">{{template "csrf" .CSRF}}{{template "fields" .Data}}<div><button>Save changes</button></div></form>{{end}}
+</main></div>{{end}}</body></html>{{end}}
+
+{{define "csrf"}}<input type="hidden" name="csrf" value="{{.}}">{{end}}
+{{define "fields"}}{{range .}}<label>{{.Label}}{{if .Long}}<textarea name="{{.Key}}" rows="5">{{.Value}}</textarea>{{else}}<input name="{{.Key}}" value="{{.Value}}">{{end}}</label>{{end}}{{end}}
+{{define "time"}}{{if .IsZero}}—{{else}}{{.Format "2006-01-02 15:04 MST"}}{{end}}{{end}}
+
+{{define "dashboard"}}{{with .Data}}
+<div class="metrics">
+  <div><span>Configured feeds</span><strong>{{.Configured}} / {{len .Stores}}</strong></div>
+  <div><span>Active stores</span><strong>{{.Active}}</strong></div>
+  <div><span>Source product groups</span><strong>{{.Groups}}</strong></div>
+  <div><span>Product entries</span><strong>{{.Variants}}</strong></div>
+</div>
+<div class="columns"><section class="panel"><h2>Catalog operations</h2><dl>
+  <dt>Last successful import</dt><dd>{{template "time" .Last}}</dd>
+  <dt>Latest failed imports</dt><dd>{{.Failed}} <a href="/admin/imports">Review imports</a></dd>
+  <dt>Stale catalogs</dt><dd>{{.Stale}}</dd>
+  <dt>Active stores missing confirmed checkout details</dt><dd>{{.Missing}} <a href="/admin/stores">Edit stores</a></dd>
+</dl></section>
+<section class="panel"><h2>Readiness and system</h2><dl>
+  <dt>Active stores with a current catalog and confirmed checkout details</dt><dd>{{.ReadyStores}} / {{.Active}} <a href="/admin/merchant">Review platform requirements</a></dd>
+  <dt>System health</dt><dd>{{.System.Health}}</dd>
+  <dt>Catalog size</dt><dd>{{.System.CatalogBytes}} bytes</dd>
+  <dt>Version and source revision</dt><dd>{{.System.Version}} · <code>{{.System.Revision}}</code></dd>
+</dl></section></div>
+<h2>Stores</h2>{{template "store-table" .Stores}}
+{{end}}{{end}}
+
+{{define "store-table"}}<div class="table-wrap"><table>
+<thead><tr><th>Store</th><th>Directory</th><th>Feed</th><th>Groups</th><th>Entries</th><th>Last success</th><th>Storefront</th><th>Actions</th></tr></thead>
+<tbody>{{range .}}<tr><td><a href="/admin/stores/{{.Slug}}">{{.Name}}</a></td>
+<td>{{if .Enabled}}Active{{else}}Disabled{{end}}</td>
+<td>{{if .FeedURL}}Configured{{else}}Missing{{end}}{{if .Failed}} · Latest attempt failed{{end}}{{if .Stale}} · Stale{{end}}</td>
+<td>{{.Groups}}</td><td>{{.Variants}}</td><td>{{template "time" .Imported}}</td>
+<td>{{if .VerificationReference}}Operator confirmed{{else}}Pending confirmation{{end}}</td>
+<td><a href="/admin/imports?store={{.Slug}}">Import</a> · <a href="/admin/products?store={{.Slug}}">Products</a></td></tr>{{end}}</tbody>
+</table></div>{{end}}
+
+{{define "store"}}
+<p>Catalog key <code>{{.Data.Store.Slug}}</code>. The public store slug can change while existing catalog IDs and product URLs are retained.</p>
+<p>Enter the exact feed hostname and any separately approved redirect hostnames. Record a confirmation reference after checking the seller, purchase destination and policies. The reference records your review.</p>
+<div class="inline"><a href="/admin/imports?store={{.Data.Store.Slug}}">Validate a feed</a><a href="/admin/products?store={{.Data.Store.Slug}}">Inspect products</a></div>
+<form method="post" class="panel form-grid">{{template "csrf" .CSRF}}{{template "fields" .Data.Fields}}<div><button>Save store</button></div></form>
+{{end}}
+
+{{define "imports"}}
+<div class="columns">
+<form class="panel" method="post" action="/admin/imports/validate">{{template "csrf" .CSRF}}<h2>Validate official feed</h2>
+<label>Store<select name="store">{{range .Data.Stores}}{{if .FeedURL}}<option value="{{.Slug}}"{{if eq .Slug $.Data.Store}} selected{{end}}>{{.Name}}</option>{{end}}{{end}}</select></label>
+<button>Validate remote feed</button></form>
+<form class="panel" method="post" action="/admin/imports/upload" enctype="multipart/form-data">{{template "csrf" .CSRF}}<h2>Upload authorized feed</h2>
+<label>Store<select name="store">{{range .Data.Stores}}<option value="{{.Slug}}"{{if eq .Slug $.Data.Store}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+<label>RSS or gzip snapshot<input name="feed" type="file" required accept=".xml,.rss,.gz,application/gzip,application/xml"></label>
+<button>Upload and validate</button></form></div>
+<h2>Recent jobs</h2><p>Refresh to see status changes. Approve a snapshot within 24 hours of validation.</p>
+{{range .Data.Jobs}}<article class="panel job"><h3>{{.Store}} · {{.DisplayState}}</h3><p>{{.Submitted}} · {{.Source}}{{if .Duration}} · {{.Duration}}{{end}}</p>
+{{if .Provenance}}<p>{{.Provenance}}</p>{{end}}{{if .Message}}<p class="notice">{{.Message}}</p>{{end}}
+{{if .Checksum}}<p>SHA-256 <code>{{.Checksum}}</code> · {{.Bytes}} bytes</p>{{end}}
+{{with .Validation}}<p>Validation: {{.Count}} product entries · {{.GroupCount}} source groups{{range $currency,$count := .Currencies}} · {{$currency}} {{$count}}{{end}}</p>{{end}}
+{{with .Result}}<p>Import: {{.Outcome}} · {{.Count}} product entries · {{.GroupCount}} source groups</p>{{end}}
+<div class="inline">{{if eq .State "Awaiting approval"}}
+<form method="post" action="/admin/imports/{{.ID}}/approve">{{template "csrf" $.CSRF}}<input type="hidden" name="sha256" value="{{.Checksum}}"><button>Approve exact snapshot and import</button></form>{{end}}
+{{if or (eq .State "Pending") (eq .State "Awaiting approval") (eq .State "Queued import")}}
+<form method="post" action="/admin/imports/{{.ID}}/cancel">{{template "csrf" $.CSRF}}<button class="secondary">Cancel job</button></form>{{end}}
+{{if eq .State "Completed"}}<a href="/admin/products?store={{.Store}}">Inspect products</a>{{end}}</div></article>
+{{else}}<p>No import jobs yet.</p>{{end}}
+{{end}}
+
+{{define "products"}}
+<form method="get" class="panel form-grid">
+<label>Search<input name="q" value="{{.Data.Filter.Search}}"></label>
+<label>Store / brand<select name="store"><option value="">All stores</option>{{range .Data.Stores}}<option value="{{.Slug}}"{{if eq .Slug $.Data.Filter.Store}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+<label>Source product type / category<input name="category" value="{{.Data.Filter.Category}}"></label>
+<label>Source group ID<input name="group" value="{{.Data.Filter.Group}}"></label>
+<label>Currency<input name="currency" value="{{.Data.Filter.Currency}}" maxlength="3"></label>
+<label>Availability<select name="availability"><option value="">Any</option><option{{if eq .Data.Filter.Availability "in stock"}} selected{{end}}>in stock</option><option{{if eq .Data.Filter.Availability "out of stock"}} selected{{end}}>out of stock</option><option{{if eq .Data.Filter.Availability "preorder"}} selected{{end}}>preorder</option><option{{if eq .Data.Filter.Availability "backorder"}} selected{{end}}>backorder</option></select></label>
+<label>Visibility<select name="visibility"><option value="">Any</option><option{{if eq .Data.Filter.Visibility "visible"}} selected{{end}}>visible</option><option{{if eq .Data.Filter.Visibility "hidden"}} selected{{end}}>hidden</option></select></label>
+<label>Featured status<select name="featured"><option value="">Any</option><option{{if eq .Data.Filter.Featured "featured"}} selected{{end}}>featured</option><option{{if eq .Data.Filter.Featured "unfeatured"}} selected{{end}}>unfeatured</option></select></label>
+<div><button>Apply filters</button></div></form>
+<p>Overrides apply to the catalog group. Featured position 1 appears first. Use 0 to remove a selection.</p>
+<div class="table-wrap"><table><thead><tr><th>Product</th><th>Offer</th><th>Source</th><th>Public display</th></tr></thead>
+<tbody>{{range .Data.Items}}<tr>
+<td><div class="thumb">{{if .Product.ImageURL}}<img src="{{.Product.ImageURL}}" alt="" width="60" height="60" loading="lazy" referrerpolicy="no-referrer">{{end}}<div><strong>{{.Product.Title}}</strong><br>{{.Key.Store}} · {{.VariantCount}} entries<br><code>{{.Product.ID}}</code></div></div></td>
+<td>{{.Product.Price}} {{.Product.Currency}}<br>{{.Product.Availability}}</td>
+<td><a href="{{.Product.URL}}" rel="noreferrer">Source URL</a><br><a href="/admin/products/source?key={{key .Key}}">Imported metadata</a><br>{{template "time" .Product.ImportedAt}}<br><a href="/admin/collections?product={{key .Key}}">Use in collection</a></td>
+<td>{{if not .Hidden}}<a href="{{productURL .Product}}">Preview public page</a>{{end}}
+<form method="post" action="/admin/products/override">{{template "csrf" $.CSRF}}
+<input type="hidden" name="key" value="{{key .Key}}"><label class="check"><input type="checkbox" name="hidden"{{if .Hidden}} checked{{end}}> Hide group</label>
+<label>Featured position<input type="number" name="position" min="0" max="1000" value="{{.Featured}}" required></label>
+<button class="secondary">Save display</button></form></td></tr>
+{{else}}<tr><td colspan="4">No matching product groups.</td></tr>{{end}}</tbody></table></div>
+{{template "pagination" .Data}}{{end}}
+
+{{define "pagination"}}<div class="inline">{{if .Previous}}<a href="{{.Previous}}">Previous page</a>{{end}}{{if .Next}}<a href="{{.Next}}">Next page</a>{{end}}</div>{{end}}
+{{define "source"}}<p><a href="/admin/products">Back to products</a></p>
+<div class="panel"><h2>{{.Data.Selected.Product.Title}}</h2><p>{{.Data.Selected.Product.Description}}</p>
+<p>Source group <code>{{.Data.Selected.Key.ID}}</code> · {{.Data.Selected.Product.GoogleProductCategory}}</p></div>
+<div class="table-wrap"><table><thead><tr><th>ID</th><th>Color and size</th><th>Source offer</th><th>Identifiers</th><th>Source links</th></tr></thead>
+<tbody>{{range .Data.Variants}}<tr><td><code>{{.ID}}</code></td><td>{{.Color}} {{.Size}}<br>{{.Gender}} {{.AgeGroup}}</td><td>{{.Price}} {{.Currency}} {{.Availability}}<br>{{.Condition}} {{.AvailabilityDate}}</td><td>GTIN {{.GTIN}}<br>MPN {{.MPN}}<br>Identifier exists {{.IdentifierExists}}</td><td><a href="{{.URL}}" rel="noreferrer">Product</a> · <a href="{{.ImageURL}}" rel="noreferrer">Image</a><br>{{template "time" .ImportedAt}}</td></tr>{{end}}</tbody></table></div>{{template "pagination" .Data}}{{end}}
+
+{{define "collections"}}
+<div class="columns"><section class="panel"><h2>Saved collections</h2>
+{{range .Data.List}}<p><a href="/admin/collections?edit={{.Slug}}">{{.Name}}</a> · {{if .Published}}Published{{else}}Draft{{end}}
+{{if .Published}} · <a href="/collections/{{.Slug}}">View public page</a>{{end}}{{if $.Data.ProductsText}} · <a href="/admin/collections?edit={{.Slug}}&amp;product={{$.Data.ProductsText}}">Add selected product</a>{{end}}</p>{{else}}<p>No collections yet.</p>{{end}}
+<a href="/admin/collections">New collection</a></section>
+<form method="post" class="panel">{{template "csrf" .CSRF}}<h2>{{if .Data.Key}}Edit collection{{else}}New collection{{end}}</h2>
+<input type="hidden" name="original" value="{{.Data.Key}}">
+<label>Name<input name="name" value="{{.Data.Edit.Name}}" required></label>
+<label>Slug<input name="slug" value="{{.Data.Edit.Slug}}" required></label>
+<label>Description<textarea name="description" rows="4">{{.Data.Edit.Description}}</textarea></label>
+<label>Cover HTTPS URL<input name="cover" value="{{.Data.Edit.Cover}}"></label>
+<label>Brand catalog slugs (comma-separated)<input name="brands" value="{{.Data.BrandText}}"></label>
+<label>Product detail URLs (one per line, in display order)<textarea name="products" rows="6">{{.Data.ProductsText}}</textarea></label>
+<label class="check"><input type="checkbox" name="published"{{if .Data.Edit.Published}} checked{{end}}> Published</label>
+<button>Save collection</button></form></div>{{end}}
+
+{{define "merchant"}}
+<div class="inline"><a href="/admin/merchant">All platforms</a><a href="?platform=pinterest">Pinterest</a><a href="?platform=google">Google Merchant Center</a><a href="?platform=microsoft">Microsoft Merchant Center</a><a href="?platform=meta">Meta Commerce Manager</a></div>
+<p>Technical checks and operator confirmations do not establish platform approval. Public feeds are disabled.</p>
+<div class="columns">
+<form class="panel" method="post" action="/admin/merchant/settings">{{template "csrf" .CSRF}}<h2>Website verification metadata</h2>{{template "fields" .Data.Fields}}<button>Save metadata</button></form>
+<section class="panel"><h2>Private Pinterest CSV</h2>
+<form method="post" action="/admin/merchant/generate">{{template "csrf" .CSRF}}<label>Store<select name="store">{{range .Data.Stores}}<option value="{{.Slug}}"{{if eq .Slug $.Data.Store}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+<label>Verified product brand<input name="brand" value="{{.Data.Brand}}" required></label><button>Generate private CSV</button></form>
+{{if .Data.Message}}<p>{{.Data.Message}}</p>{{end}}{{if .Data.Valid}}<p>{{.Data.CSVCount}} rows passed local CSV validation. <a href="/admin/merchant/download?store={{.Data.Store}}">Download private CSV</a></p>{{end}}
+{{if .Data.Preview}}<div class="table-wrap"><table>{{range .Data.Preview}}<tr>{{range .}}<td>{{.}}</td>{{end}}</tr>{{end}}</table></div>{{end}}</section></div>
+<h2>Readiness findings</h2><div class="table-wrap"><table><thead><tr><th>Status</th><th>Scope</th><th>Check</th><th>Finding or next step</th></tr></thead><tbody>
+{{range .Data.Report.Findings}}<tr><td>{{.Level}}</td><td>{{.Scope}}</td><td>{{.Check}}</td><td>{{.Message}}</td></tr>{{end}}
+</tbody></table></div>{{end}}
+{{define "export-result"}}<p>{{.Error}}</p><p>{{.Products}} of {{.Scanned}} entries accepted.</p><ul>{{range $reason,$count := .Excluded}}<li>{{$reason}} · {{$count}}</li>{{end}}</ul><a href="/admin/merchant?platform=pinterest">Back to Merchant Center</a>{{end}}
+
+{{define "system"}}{{with .Data}}<dl class="panel">
+<dt>Application version</dt><dd>{{.Version}}</dd><dt>Source revision</dt><dd><code>{{.Revision}}</code></dd><dt>Uptime</dt><dd>{{.Uptime}}</dd>
+<dt>Catalog / admin database schema</dt><dd>{{.CatalogSchema}} / {{.AdminSchema}}</dd>
+<dt>Catalog / admin database size</dt><dd>{{.CatalogBytes}} / {{.AdminBytes}} bytes (including WAL)</dd>
+<dt>Catalog health</dt><dd>{{.Health}}</dd><dt>Last successful import</dt><dd>{{template "time" .Last}}</dd>
+<dt>CPU quota / period in microseconds</dt><dd>{{.CPU}}</dd><dt>Memory cap in bytes</dt><dd>{{.Memory}}</dd><dt>PID cap</dt><dd>{{.PIDs}}</dd>
+<dt>Database integrity</dt><dd>{{if .Integrity}}{{.Integrity}}{{else}}Run an on-demand integrity check.{{end}}</dd></dl>{{end}}
+<form method="post" action="/admin/system/integrity">{{template "csrf" .CSRF}}<button>Check database integrity</button></form>{{end}}
+
+{{define "audit"}}<div class="table-wrap"><table><thead><tr><th>UTC</th><th>Actor</th><th>Event</th><th>Subject</th></tr></thead><tbody>
+{{range .Rows}}<tr><td>{{.At}}</td><td>{{.Actor}}</td><td>{{.Event}}</td><td>{{.Subject}}</td></tr>{{else}}<tr><td colspan="4">No audit events.</td></tr>{{end}}</tbody></table></div>
+{{if .Next}}<p><a href="{{.Next}}">Older events</a></p>{{end}}{{end}}
