@@ -131,7 +131,7 @@ docker run --rm -i --pull=never --network none \
   ' < "$reviewed_merchant_config"
 ```
 
-Initialise SQLite by starting the approved portal with its configured catalog path, or by running the CLI with the database mounted. Then validate and import one configured feed before starting the scheduler:
+Initialise SQLite by starting the approved portal with its configured catalog path, or by running the CLI with the database mounted. Merchant Readiness v0.2 keeps the scheduled worker disabled and public merchant feeds unconfigured by default. The following import and scheduler steps apply only after separate operator authorization for automated imports. Validate and import one configured feed before starting the scheduler.
 
 ```sh
 docker exec "$approved_portal_container" ploos-commerce products stats

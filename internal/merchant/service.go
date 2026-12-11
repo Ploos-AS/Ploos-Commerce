@@ -219,13 +219,22 @@ func (s Service) build(ctx context.Context, d Definition, report *Report, destin
 		return err
 	}
 	var variants variantGroup
+	var ids map[string]bool
+	maxAge := s.Config.maxAge
+	if d.Platform == "pinterest" {
+		ids = make(map[string]bool)
+		maxAge = min(maxAge, PinterestMaxSourceAge)
+	}
 	if err := s.Source.WalkProducts(ctx, d.slugs, func(p portal.Product) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		report.Scanned++
-		row, reason := prepareItem(p, d, report.StartedAt, s.Config.maxAge)
-		if reason == "" && row.GroupID != "" && (d.Platform == "google" || d.Platform == "microsoft") {
+		row, reason := prepareItem(p, d, report.StartedAt, maxAge)
+		if reason == "" && ids[row.ID] {
+			reason = "duplicate_product_id"
+		}
+		if reason == "" && row.GroupID != "" && (d.Platform == "google" || d.Platform == "microsoft" || d.Platform == "pinterest") {
 			reason = variants.check(row)
 		}
 		if reason != "" {
@@ -235,8 +244,11 @@ func (s Service) build(ctx context.Context, d Definition, report *Report, destin
 		if err := enc.write(row); err != nil {
 			return err
 		}
+		if ids != nil {
+			ids[row.ID] = true
+		}
 		report.Products++
-		until := p.ImportedAt.Add(s.Config.maxAge)
+		until := p.ImportedAt.Add(maxAge)
 		if report.ValidUntil.IsZero() || until.Before(report.ValidUntil) {
 			report.ValidUntil = until
 		}

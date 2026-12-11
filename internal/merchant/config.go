@@ -122,6 +122,12 @@ func Load(env func(string) string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Keep disabled directory entries recognizable in existing merchant definitions.
+	for _, entry := range portal.InspectStores(env) {
+		if !entry.Enabled {
+			stores = append(stores, portal.Store{Slug: entry.Slug})
+		}
+	}
 	return parseConfig(data, env("PORTAL_ORIGIN"), filepath.Dir(filename), stores)
 }
 
@@ -212,6 +218,9 @@ func parseConfig(data []byte, origin, baseDir string, stores []portal.Store) (*C
 	return cfg, nil
 }
 
+// PinterestMaxSourceAge bounds the age of price and availability data.
+const PinterestMaxSourceAge = 7 * 24 * time.Hour
+
 func (d *Definition) configure(brands map[string]Brand, active map[string]portal.Store, maxAge time.Duration) error {
 	if !validMarket(d.Market) || len(d.Brands) == 0 {
 		return errors.New("country, language, currency and at least one brand are required")
@@ -229,7 +238,11 @@ func (d *Definition) configure(brands map[string]Brand, active map[string]portal
 	}
 	var keys []string
 	var brandSettings []Brand
-	var shopSettings []portal.Store
+	type storefrontFingerprint struct {
+		Slug, Name, Group, Description     string
+		ShopURL, FeedURL, Seller, TermsURL string
+	}
+	var shopSettings []storefrontFingerprint
 	slugs := slices.Clone(d.Brands)
 	slices.Sort(slugs)
 	for _, slug := range slugs {
@@ -243,11 +256,13 @@ func (d *Definition) configure(brands map[string]Brand, active map[string]portal
 		keys = append(keys, slug)
 		store := active[slug]
 		brandSettings = append(brandSettings, brand)
-		shopSettings = append(shopSettings, store)
-		if !brand.Enabled {
+		shopSettings = append(shopSettings, storefrontFingerprint{store.Slug, store.Name, store.Group, store.Description, store.ShopURL, store.FeedURL, store.Seller, store.TermsURL})
+		if !brand.Enabled || store.Name == "" {
 			continue
 		}
-		if brand.Market != d.Market {
+		if brand.Market != d.Market || (store.Market != "" && store.Market != d.Country) ||
+			(store.Language != "" && !strings.EqualFold(store.Language, d.Language)) ||
+			(store.Currency != "" && store.Currency != d.Currency) {
 			return fmt.Errorf("brand %q source market differs from feed market", slug)
 		}
 		shop := httpsURL(store.ShopURL)
@@ -262,6 +277,9 @@ func (d *Definition) configure(brands map[string]Brand, active map[string]portal
 		}
 		d.slugs = append(d.slugs, slug)
 		d.stores[slug] = storeConfig{Brand: brand, store: store}
+	}
+	if d.Platform == "pinterest" {
+		maxAge = min(maxAge, PinterestMaxSourceAge)
 	}
 	fingerprint, err := json.Marshal([]any{1, d.Profile, d.Path, maxAge, keys, brandSettings, shopSettings})
 	if err != nil {

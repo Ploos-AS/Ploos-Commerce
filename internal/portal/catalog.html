@@ -73,12 +73,14 @@
     <div class="product-info">
       <a href="/stores/{{.Store.Slug}}/products">{{.Store.Name}}</a>
       <p class="product-description">{{.Detail.Card.Description}}</p>
-      {{if .Detail.Card.GoogleProductCategory}}<p>{{.Detail.Card.GoogleProductCategory}}</p>{{end}}
+      <p>{{if .Detail.Card.GoogleProductCategory}}{{.Detail.Card.GoogleProductCategory}}{{else}}{{.Store.Category}}{{end}}</p>
+      <p>Product ID: {{.Detail.Card.ID}}</p>
       <p class="detail-price">{{template "catalog-price" .Detail.Card}}</p>
       {{if .Detail.Card.Stale}}<p class="notice">This catalog snapshot is stale. Check the storefront for current pricing and availability.</p>{{end}}
       {{if .Detail.Card.Purchase}}
         <a class="button" href="{{.Detail.Card.Purchase}}">Shop at {{.Store.Name}}</a>
         <p>Sold by {{.Store.Seller}}. Production and delivery are handled through Spreadshop. Check the storefront for the latest price, stock and sizes.</p>
+        {{template "store-policies" .Store}}
       {{else}}<p>The purchase link for this listing is unavailable.</p>{{end}}
     </div>
   </div>

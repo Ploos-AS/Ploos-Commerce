@@ -70,7 +70,7 @@ func TestSitemapAndAssets(t *testing.T) {
 	if err := xml.Unmarshal(r.Body.Bytes(), &sitemap); err != nil {
 		t.Fatal(err)
 	}
-	if r.Code != 200 || len(sitemap.URLs) != 19 {
+	if r.Code != 200 || len(sitemap.URLs) != 20 {
 		t.Fatalf("status %d, sitemap URLs %d", r.Code, len(sitemap.URLs))
 	}
 	seen := make(map[string]bool)
@@ -156,13 +156,14 @@ func TestMerchantInformation(t *testing.T) {
 	})
 	for path, want := range map[string][]string{
 		"/":                      {`name="msvalidate.01" content="ms-token"`, `name="facebook-domain-verification" content="meta-token"`},
-		"/about":                 {"931 173 723", "Nedre Høgåsen 2", "sprd.net AG", "Brønnøysund"},
+		"/about":                 {"931 173 723", "Nedre Høgåsen 2", "contractual seller", "Brønnøysund", "https://www.ploos.no/"},
 		"/contact":               {"commerce@example.test", "order confirmation", "931 173 723"},
-		"/privacy":               {"privacy@example.test", "72h", "Spreadshirt privacy notice"},
-		"/stores":                {"contractual seller", "Checkout, delivery and order support"},
-		"/stores/cattees":        {"Sold by sprd.net AG", "https://shop.example.test/terms"},
-		"/terms":                 {"sprd.net AG", "Spreadshirt, Inc.", "contractual seller"},
+		"/privacy":               {"privacy@example.test", "72h", "consult its privacy notice"},
+		"/stores":                {"available seller information", "Confirm the seller and applicable terms at checkout"},
+		"/stores/cattees":        {"Sold by sprd.net AG", "https://shop.example.test/terms", "Seller and policy verification is pending"},
+		"/terms":                 {"sprd.net AG", "https://shop.example.test/terms", "contractual seller"},
 		"/shopping-and-delivery": {"Payment", "does not take payments", "Shipping and delivery"},
+		"/how-purchasing-works":  {"Placing an order", "storefront"},
 		"/returns-and-refunds":   {"seller handles returns", "order number"},
 	} {
 		r := request(h, http.MethodGet, path)

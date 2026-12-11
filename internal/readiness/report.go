@@ -69,7 +69,7 @@ type platformPolicy struct {
 
 var policy = []platformPolicy{
 	{"google", "google-site-verification", "Confirm the actual seller and verified checkout domain. Google expects direct purchase on the claimed store, so commerce.ploos.no cannot stand in for a Spreadshop checkout."},
-	{"pinterest", "p:domain_verify", "Confirm the claimed storefront, merchant eligibility and whether the Spreadshop purchase flow qualifies. A portal domain claim does not verify the storefront."},
+	{"pinterest", "p:domain_verify", "The portal redirects shoppers to a Spreadshop seller. Pinterest excludes affiliate marketers and requires direct matching product landing pages. Confirm the seller and account eligibility with Pinterest for the claimed storefront."},
 	{"microsoft", "msvalidate.01", "Confirm the verified storefront scope and account ownership. If Microsoft classifies this model as an aggregator, review its direct-seller and seller_name requirements before submission."},
 	{"meta", "facebook-domain-verification", "Confirm that the seller, domain and purchase flow qualify for the intended Commerce Manager feature and market. Compatibility with a catalog upload does not establish Shops eligibility."},
 }
@@ -93,6 +93,12 @@ func (i Inspector) Run(ctx context.Context) Report {
 	r.add(Pass, "company", "portal", "The portal identifies Ploos AS and links to its public register record.")
 	r.check(settings.Email != "" && siteErr == nil, Blocker, "contact", "portal",
 		"A public contact inbox is configured; confirm it is monitored.", "Configure a verified, monitored commerce contact inbox.")
+	r.check(settings.PrivacyEmailExplicit && siteErr == nil, Blocker, "privacy_contact", "portal",
+		"A privacy inbox is configured.", "Explicitly configure a verified privacy contact inbox.")
+	r.check(settings.CompanyWebsite != "" && siteErr == nil, Blocker, "company_website", "portal",
+		"A company website is configured.", "Configure the verified company website.")
+	r.check(settings.Support != "", Blocker, "customer_support", "portal",
+		"Portal support information is configured.", "Configure verified portal support information.")
 	r.check(settings.LogRetention != "" && siteErr == nil, Warning, "privacy", "portal",
 		"Portal log retention is configured; match it to the deployed infrastructure.", "Confirm infrastructure logging and configure the verified retention period.")
 	storeEntries := portal.InspectStores(i.Env)
@@ -159,6 +165,21 @@ func (i Inspector) storeConfiguration(r *Report, entries []portal.StoreConfigura
 		r.add(Blocker, "import_configuration", "catalog", err.Error())
 	}
 	for _, s := range entries {
+		if s.DirectoryError != nil {
+			r.add(Blocker, "store_configuration", s.Slug, s.DirectoryError.Error())
+		}
+		if !s.Enabled {
+			continue
+		}
+		r.check(s.VerificationReference != "", Blocker, "store_verification", s.Slug,
+			"An operator verification reference is recorded for "+s.BrandDomain+".", "Verify DNS ownership, public HTTPS availability and the storefront destination for "+s.BrandDomain+".")
+		for _, field := range []struct{ name, value string }{
+			{"logo", s.LogoURL}, {"shipping_policy", s.ShippingURL}, {"returns_policy", s.ReturnsURL},
+			{"order_support", s.SupportURL}, {"market", s.Market}, {"language", s.Language}, {"currency", s.Currency},
+		} {
+			r.check(field.value != "" && s.DirectoryError == nil, Blocker, field.name, s.Slug,
+				"A value is configured for "+field.name+".", "Configure the verified store value for "+field.name+".")
+		}
 		r.check(s.ShopURL != "" && s.StorefrontError == nil, Blocker, "storefront", s.Slug,
 			"An HTTPS storefront is configured.", "A complete verified storefront, seller and customer terms configuration is required.")
 		r.check(s.Seller != "" && s.StorefrontError == nil, Blocker, "seller", s.Slug,
@@ -212,10 +233,17 @@ func (i Inspector) catalogChecks(ctx context.Context, r *Report, db *feeds.Datab
 	var slugs []string
 	stores := map[string]portal.StoreConfiguration{}
 	for _, s := range entries {
+		if !s.Enabled {
+			continue
+		}
 		stores[s.Slug] = s
 		slugs = append(slugs, s.Slug)
 		snapshot := byStore[s.Slug]
-		fresh := !snapshot.ImportedAt.IsZero() && !snapshot.ImportedAt.After(r.CheckedAt) && r.CheckedAt.Before(snapshot.ImportedAt.Add(age))
+		storeAge := age
+		if i.Platform == "pinterest" {
+			storeAge = min(age, merchant.PinterestMaxSourceAge)
+		}
+		fresh := !snapshot.ImportedAt.IsZero() && !snapshot.ImportedAt.After(r.CheckedAt) && r.CheckedAt.Before(snapshot.ImportedAt.Add(storeAge))
 		if fresh {
 			r.add(Pass, "feed_freshness", s.Slug, "Last successful import: "+snapshot.ImportedAt.Format(time.RFC3339))
 		} else if snapshot.ImportedAt.IsZero() {
@@ -369,6 +397,10 @@ func (i Inspector) merchantChecks(ctx context.Context, r *Report, db *feeds.Data
 				"The configured verification tag was not found on the public homepage.")
 		}
 		review := strings.TrimSpace(i.Env("READINESS_" + strings.ToUpper(p.name) + "_REVIEW_REFERENCE"))
+		if p.name == "pinterest" {
+			r.add(Warning, "conversion_tracking", p.name, "The portal serves website claim metadata only. Confirm consent-aware checkout tracking with the storefront operator.")
+			r.add(Warning, "landing_page_parity", p.name, "Compare price, currency, stock and variants against the actual checkout and verify image dimensions and crawler access.")
+		}
 		if !enabled[p.name] || !public[p.name] || review == "" {
 			r.add(Blocker, "platform_eligibility", p.name, p.detail+" An enabled current public feed and an operator review reference are required.")
 		} else {
