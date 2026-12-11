@@ -31,6 +31,19 @@ type Engine struct {
 
 // Run fetches and validates a snapshot. Validate-only runs leave SQLite untouched.
 func (e Engine) Run(ctx context.Context, store portal.Store, validateOnly bool) (Report, error) {
+	return e.run(ctx, store, validateOnly, max(1, e.Attempts), func() ([]portal.Product, error) {
+		return e.Fetcher.Fetch(ctx, store)
+	})
+}
+
+// RunFile validates an operator-supplied snapshot without making network requests.
+func (e Engine) RunFile(ctx context.Context, store portal.Store, filename string, validateOnly bool) (Report, error) {
+	return e.run(ctx, store, validateOnly, 1, func() ([]portal.Product, error) {
+		return e.Fetcher.readFile(filename, store)
+	})
+}
+
+func (e Engine) run(ctx context.Context, store portal.Store, validateOnly bool, attempts int, load func() ([]portal.Product, error)) (Report, error) {
 	report := Report{Store: store.Slug, StartedAt: time.Now().UTC(), Outcome: "failed"}
 	var products []portal.Product
 	var err error
@@ -38,11 +51,11 @@ func (e Engine) Run(ctx context.Context, store portal.Store, validateOnly bool) 
 	if delay == 0 {
 		delay = time.Second
 	}
-	for report.Attempts < max(1, e.Attempts) {
+	for report.Attempts < attempts {
 		report.Attempts++
-		products, err = e.Fetcher.Fetch(ctx, store)
+		products, err = load()
 		var failure *ImportError
-		if !errors.As(err, &failure) || !failure.retry || report.Attempts >= e.Attempts {
+		if !errors.As(err, &failure) || !failure.retry || report.Attempts >= attempts {
 			break
 		}
 		timer := time.NewTimer(delay)

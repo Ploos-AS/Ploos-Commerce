@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 
+	"golang.org/x/text/currency"
+
 	"github.com/Ploos-AS/Ploos-Commerce/internal/portal"
 )
 
@@ -145,16 +147,20 @@ func decodeItem(decoder *xml.Decoder, item xml.StartElement, store string) (port
 func validateProduct(p portal.Product, price string) error {
 	for _, field := range []struct{ name, value string }{
 		{"id", p.ID}, {"title", p.Title}, {"description", p.Description}, {"link", p.URL},
-		{"image_link", p.ImageURL}, {"availability", p.Availability}, {"price", price},
+		{"availability", p.Availability}, {"price", price},
 	} {
 		if field.value == "" {
 			return fmt.Errorf("missing %s", field.name)
 		}
 	}
-	if !pricePattern.MatchString(p.Price) || !currencyPattern.MatchString(p.Currency) {
+	if _, err := currency.ParseISO(p.Currency); err != nil || p.Currency == "XXX" || !pricePattern.MatchString(p.Price) || !currencyPattern.MatchString(p.Currency) {
 		return errors.New("invalid price or currency")
 	}
-	for _, value := range []string{p.URL, p.ImageURL} {
+	urls := []string{p.URL}
+	if p.ImageURL != "" {
+		urls = append(urls, p.ImageURL)
+	}
+	for _, value := range urls {
 		u, err := url.Parse(value)
 		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" || u.User != nil {
 			return errors.New("invalid product or image URL")

@@ -84,7 +84,7 @@ wait_portal() {
   address=$(docker port "$portal" 8080/tcp)
   origin="http://$address"
   h() { curl --noproxy '*' -fsS --max-time 10 "$origin$1"; }
-  curl --noproxy '*' -fsS --max-time 5 --retry 15 --retry-delay 1 --retry-connrefused "$origin/readyz" | grep -Fx 'ready' >/dev/null
+  curl --noproxy '*' -fsS --max-time 5 --retry 15 --retry-delay 1 --retry-all-errors "$origin/readyz" | grep -Fx 'ready' >/dev/null
 }
 
 start_portal() {

@@ -57,6 +57,8 @@ ploos-commerce merchant generate json/cattees
 ploos-commerce merchant diagnostics
 ```
 
+For private Pinterest CSV generation, download and local validation commands, see the [v0.3 private Pinterest CSV procedure](live-product-catalog-v0.3.md#private-pinterest-csv).
+
 Omit the selector or use `all` to process every enabled profile. Validation performs the same row checks and encoding as generation without writing feed artifacts. Reports show scanned and accepted counts, excluded rows by reason, disabled brands, the generation time and the freshness deadline. Diagnostics distinguish the most recent attempt from the last successful generation.
 
 The default paths are `/feeds/google/{name}.xml`, `/feeds/pinterest/{name}.csv`, `/feeds/microsoft/{name}.tsv`, `/feeds/meta/{name}.csv` and `/feeds/json/{name}.json`. Set `base_path` to change the shared prefix or change the profile name to use a different filename. Microsoft profiles accept `extension: "txt"` for the same TSV bytes when using Microsoft’s documented file extension. URLs in `merchant list` use `PORTAL_ORIGIN`. Changes to route, scope, market, visibility or seller settings require regeneration and a restart with the updated configuration.

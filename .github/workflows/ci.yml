@@ -61,7 +61,7 @@ jobs:
           trap 'docker logs ploos-portal; docker rm -f ploos-portal' EXIT
           test "$(docker exec ploos-portal id -u)" -ne 0
           url="http://$(docker port ploos-portal 8080/tcp)"
-          curl --retry 15 --retry-connrefused --retry-delay 1 --fail --silent --show-error "$url"/healthz
+          curl --retry 15 --retry-all-errors --retry-delay 1 --fail --silent --show-error "$url"/healthz
           docker exec ploos-portal ploos-commerce products stats | grep -Fx '[]'
           curl --fail --silent --show-error "$url"/stores/backswing | grep -F 'BackSwing'
           curl --fail --silent --show-error "$url"/readyz | grep -Fx 'ready'

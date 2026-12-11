@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3 — Live Product Catalog
+
+- Added local RSS and gzip validation and import using the existing store-scoped atomic replacement and import reports.
+- Added a read-only SQLite integrity command and private merchant snapshot download and Pinterest CSV validation commands.
+- Imported the public CatTees feed into a disposable catalog with 3,730 variants across 386 groups. Eight store feed URLs and all storefront details still require operator confirmation.
+- Updated the scheduled worker example to 0.5 vCPU with a 512 MiB limit and 128 PIDs. Scheduled imports and public merchant feeds remain disabled by default.
+
+See the [qualification results and operator procedure](docs/live-product-catalog-v0.3.md).
+
 ## v0.2 — Merchant Readiness
 
 - Added store-specific seller, shipping, returns, purchase terms and support links to the brand directory, customer information pages and product detail pages. AIExhibition remains excluded.
