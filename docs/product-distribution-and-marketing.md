@@ -11,6 +11,14 @@ P1: Pinterest, Meta Commerce Manager and Facebook/Instagram product discovery.
 P2: YouTube Shopping and paid advertising, only after eligibility and economics are verified.
 Channel support, country eligibility and account requirements must be verified individually; no universal compatibility assumed.
 
+## Spreadshirt Marketplace — active sales channel
+- Public Ploos showroom: https://www.spreadshirt.no/shop/user/ploos
+- Separate marketplace sales channel, not a tenth Spreadshop brand or a merchant advertising feed.
+- Link from the public portal home page and store directory.
+- Initial status reported on 2026-12-18: Pilot (star class 2), 4 published designs out of 50 slots.
+- Curate selected designs across brands; use English metadata and automatic translation for international designs, Norwegian for Norwegian-language humor.
+- Track marketplace sales separately where reporting permits. No automated catalog import or API integration is assumed.
+
 ## Provider feeds
 Spreadshop: Norwegian help documentation describes Google product feeds and manual shipping configuration:
 - https://help.spreadshop.support/hc/no/articles/4406235033874-Laste-opp-produktfeed-hos-Google
