@@ -49,8 +49,9 @@
     {{if .CategoryLinks}}<section><h2>Shop by category</h2><ul class="local-links">{{range .CategoryLinks}}<li><a href="{{.Path}}">{{.Label}}</a></li>{{end}}</ul></section>{{end}}
     <section><h2>Themed collections</h2><ul class="local-links">{{range .Collections}}<li><a href="/collections#{{.ID}}">{{.Name}}</a></li>{{end}}</ul></section>
     {{if .Recent}}<section><h2>Recently imported</h2>{{template "catalog-cards" .Recent}}</section>{{end}}
-    <section><h2>Shopping and fulfillment</h2><p>{{.Company.Name}} runs the brands and publishes their merchandise here. Purchases take place on Spreadshop. The seller named at checkout handles the order through Spreadshop, from payment to delivery and support.</p><a href="/how-purchasing-works">How ordering works</a></section>
+    <section><h2>Shopping and fulfillment</h2><p>{{.Company.Name}} runs the brands and publishes their merchandise here. Purchases take place on Spreadshop or through our Spreadshirt Marketplace showroom. Check the seller and applicable terms at checkout.</p><a href="/how-purchasing-works">How ordering works</a></section>
     <section><h2>Our Stores</h2>{{template "cards" .Stores}}</section>
+    <section class="group"><h2>Marketplace</h2><ul class="cards"><li><a class="card" href="https://www.spreadshirt.no/shop/user/ploos"><span class="category">Spreadshirt Marketplace</span><strong>Ploos – Spreadshirt Marketplace</strong><span>Explore selected Ploos designs in our official Spreadshirt showroom.</span><span class="card-arrow" aria-hidden="true">↗</span></a></li></ul></section>
   </div>
 {{else}}
   <div class="wrap section">
@@ -65,6 +66,7 @@
       <p class="intro">Browse apparel and themed merchandise from {{.Company.Name}} brands.</p>
       <p>Store profiles show available seller information and links. Confirm the seller and applicable terms at checkout.</p>
       {{template "cards" .Stores}}
+      <section class="group"><h2>Marketplace</h2><ul class="cards"><li><a class="card" href="https://www.spreadshirt.no/shop/user/ploos"><span class="category">Spreadshirt Marketplace</span><strong>Ploos – Spreadshirt Marketplace</strong><span>Explore selected Ploos designs in our official Spreadshirt showroom.</span><span class="card-arrow" aria-hidden="true">↗</span></a></li></ul></section>
       {{template "catalog-summaries" .}}
     {{else if eq .Kind "store"}}
       <p class="intro">{{.Description}}</p>
