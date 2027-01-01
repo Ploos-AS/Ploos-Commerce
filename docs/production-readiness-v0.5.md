@@ -69,6 +69,55 @@ integrity and isolated backup/restore independently. Use the
 [external smoke check](#external-smoke-check) and the
 [upgrade and rollback procedure](production-upgrade-v0.4.md).
 
+## Offline backup and restore verification
+
+Follow the [approved backup procedure](production-launch.md#backup-restore-and-rollback)
+during the change window. Stop scheduled imports and ensure no active admin
+import or other writer can change the catalog before capturing baseline stats.
+Use the approved running portal to record `ploos-commerce products stats`,
+then stop the portal and all remaining writers before archiving the **entire**
+catalog volume. Record the approved image, revision and configuration with
+the baseline and checksum. A checksum from an untrusted source is not a
+signature or proof of backup provenance.
+
+From a trusted checkout on a verification host (Python 3.9+ with SQLite
+including FTS5), run:
+
+```sh
+umask 077
+python3 scripts/qualification/backup_verify.py \
+  --archive "$backup_dir/commerce-catalog.tar.gz" \
+  --checksum "$backup_dir/commerce-catalog.tar.gz.sha256" \
+  --baseline-stats "$backup_dir/baseline-stats.json" \
+  --catalog-db commerce.sqlite3 \
+  --require-admin-state --admin-credential .commerce-admin-password \
+  > "$backup_dir/backup-verification.json"
+```
+
+Use the actual reviewed relative database and credential paths. For a
+pre-admin release omit the last two admin-specific options; if an admin DB
+exists in that backup it is still inspected. Use a private, approved
+encrypted scratch filesystem (set `TMPDIR` before running) with room for
+the archive and isolated SQLite copies; configure `--max-expanded-mib`
+if required (default 2048 MiB). The verifier stages the checksum-verified
+archive privately, checks all tar member names/types and archive bounds,
+then opens only copies of catalog and optional admin SQLite databases,
+including committed WAL contents. It checks schema and integrity, source
+and index/group counts, and exact baseline counts, plus admin-state counts
+and optional credential-file privacy. It never extracts directly into a
+production volume and never reports product payloads or credential contents.
+A nonzero exit blocks use of that backup until resolved.
+
+This is a backup integrity gate, not permission to restore or switch
+traffic. Rehearse the documented restore on a separately named, empty
+volume, compare representative products and prices, verify admin login and
+existing jobs where enabled, backend health/readiness and no unintended
+public merchant feeds. Confirm file ownership and mode, retained backup,
+prior immutable image and reviewed Compose configuration separately.
+The disposable CI fixtures exercise same-image rollback and admin-enabled
+restoration; qualify the actual previous image and target host in the
+approved change window. Keep the source volume unchanged.
+
 ## External smoke check
 
 From an independent network with ordinary TLS trust, after confirming whether

@@ -24,7 +24,17 @@ func TestWriteQualificationFixtures(t *testing.T) {
 		}
 		products := catalogFixture(t, "cattees")
 		products[0].Price = stage.price
-		replaceProducts(t, db, products, time.Now())
+		groups := map[string]bool{}
+		for _, product := range products {
+			if product.ItemGroupID != "" {
+				groups[product.ItemGroupID] = true
+			}
+		}
+		now := time.Now().UTC()
+		report := Report{Store: "cattees", StartedAt: now, FinishedAt: now, Count: len(products), GroupCount: len(groups)}
+		if err := db.replace(t.Context(), report, products); err != nil {
+			t.Fatal(err)
+		}
 		if err := db.Close(); err != nil {
 			t.Fatal(err)
 		}

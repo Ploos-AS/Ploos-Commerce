@@ -115,9 +115,14 @@ start_portal "$original" "$rollback_image"
 assert_page /stores/cattees/products '249.00 NOK'
 docker exec "$portal" ploos-commerce merchant generate json/cattees | jq -e '.status == "generated"' >/dev/null
 assert_feed 249.00
+docker exec "$portal" ploos-commerce products stats > "$scratch/baseline-stats.json"
 stop_portal
-with_volume "$original" -ec 'tar -C /catalog -czf - .' > "$scratch/catalog.tgz"
+# All writers stopped; archive the entire disposable volume through a read-only mount.
+docker run --rm --pull=never --network none --mount "type=volume,src=$original,dst=/catalog,readonly" \
+  --entrypoint sh "$image" -ec 'tar -C /catalog -czf - .' > "$scratch/catalog.tgz"
 (cd "$scratch" && sha256sum catalog.tgz > catalog.tgz.sha256)
+python3 scripts/qualification/backup_verify.py --archive "$scratch/catalog.tgz" \
+  --checksum "$scratch/catalog.tgz.sha256" --baseline-stats "$scratch/baseline-stats.json"
 docker rm "$portal" >/dev/null
 
 start_portal "$original" "$image"
