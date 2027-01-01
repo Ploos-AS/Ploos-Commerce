@@ -15,3 +15,5 @@ See the [changelog](CHANGELOG.md) for release changes. The [v0.2 merchant readin
 See the [production qualification procedure](docs/production-qualification.md) and [qualification report](docs/qualification-report.md) for the reviewed Forseti prerequisites, acceptance suite and live feed evidence.
 
 [Commerce Admin v0.4](docs/commerce-admin-v0.4.md) documents the authenticated web console and store onboarding workflow.
+
+See the [v0.5 production readiness and store activation plan](docs/production-readiness-v0.5.md) for the external smoke check and remaining activation gates.
