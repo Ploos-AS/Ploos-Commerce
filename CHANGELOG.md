@@ -2,6 +2,8 @@
 
 ## Unreleased — v0.5
 
+- Added the read-only local-host qualification checker for Forseti: reviewed image and source revision, Docker/Caddy and worker state, loopback networking, catalog volume, admin/merchant settings, and runtime policy. Added synthetic inspection tests and an operator runbook.
+
 - Added a read-only external portal smoke checker and deterministic HTTP fixtures for public routes, canonical URLs, sitemaps, health, readiness, admin access controls and the optional CatTees Pinterest route.
 - Documented the production readiness and store activation milestone without changing the production deployment or authorizing merchant publication.
 
