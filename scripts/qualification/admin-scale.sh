@@ -10,11 +10,12 @@ image=$1
 scratch=$(mktemp -d)
 volume="ploos-admin-scale-${scratch##*.}"
 container="$volume-portal"
+restored="$volume-restored"
 cleanup() {
   local result=$?
   if ((result)); then docker logs "$container" >&2 || true; fi
   docker rm -f "$container" >/dev/null 2>&1 || true
-  docker volume rm "$volume" >/dev/null 2>&1 || true
+  docker volume rm "$volume" "$restored" >/dev/null 2>&1 || true
   rm -r "$scratch"
 }
 trap cleanup EXIT
@@ -97,3 +98,40 @@ peak=$(docker exec "$container" cat /sys/fs/cgroup/memory.peak)
 growth=$(( $(db_size) - baseline ))
 printf 'dashboard_seconds=%s\nproduct_search_seconds=%s\napproval_to_completed_ms=%s\npeak_cgroup_bytes=%s\ncatalog_with_wal_growth_bytes=%s\n' \
   "$dashboard" "$search" "$elapsed_ms" "$peak" "$growth"
+
+# Confirm the complete admin-enabled volume can be validated and restored in
+# a separate disposable volume. Preserve the source until cleanup.
+docker exec "$container" ploos-commerce products stats > "$scratch/baseline-stats.json"
+docker stop --time 30 "$container" >/dev/null
+docker inspect "$container" | jq -e '.[0].State.ExitCode == 0 and (.[0].State.OOMKilled | not)' >/dev/null
+docker run --rm --pull=never --network none \
+  --mount "type=volume,src=$volume,dst=/catalog,readonly" \
+  --entrypoint sh "$image" -ec 'tar -C /catalog -czf - .' > "$scratch/admin.tgz"
+(cd "$scratch" && sha256sum admin.tgz > admin.tgz.sha256)
+python3 scripts/qualification/backup_verify.py --archive "$scratch/admin.tgz" \
+  --checksum "$scratch/admin.tgz.sha256" --baseline-stats "$scratch/baseline-stats.json" \
+  --require-admin-state --admin-credential fixture-credential
+docker rm "$container" >/dev/null
+docker volume create "$restored" >/dev/null
+(cd "$scratch" && sha256sum -c admin.tgz.sha256)
+docker run --rm -i --pull=never --network none -v "$restored:/catalog" --entrypoint sh "$image" \
+  -ec 'test -z "$(ls -A /catalog)"; tar -C /catalog -xzf -' < "$scratch/admin.tgz"
+docker run -d --pull=never --name "$container" -p 127.0.0.1::8080 -v "$restored:/catalog" \
+  --cpus=0.5 --memory=512m --memory-swap=512m --pids-limit=128 \
+  -e GOMAXPROCS=1 -e GOMEMLIMIT=384MiB -e COMMERCE_CATALOG_DB=/catalog/commerce.sqlite3 \
+  -e COMMERCE_ADMIN_PASSWORD_FILE=/catalog/fixture-credential "$image" >/dev/null
+origin="http://$(docker port "$container" 8080/tcp)"
+curl -fsS --retry 15 --retry-all-errors --retry-delay 1 "$origin/readyz" | grep -Fx ready
+docker exec "$container" ploos-commerce products integrity | grep -Fx ok
+docker exec "$container" ploos-commerce products stats > "$scratch/restored-stats.json"
+cmp "$scratch/baseline-stats.json" "$scratch/restored-stats.json"
+rm -f "$jar"
+request "$origin/admin/login" -o "$scratch/login"
+csrf=$(token "$scratch/login")
+test -n "$csrf"
+test "$(request -o /dev/null -w '%{http_code}' \
+  --data-urlencode "csrf=$csrf" --data-urlencode 'password=disposable-fixture-password' "$origin/admin/login")" = 303
+request "$origin/admin/imports" -o "$scratch/restored-imports"
+grep -Fq 'dogtees · Completed' "$scratch/restored-imports"
+test "$(curl -sS -o /dev/null -w '%{http_code}' "$origin/feeds/pinterest/dogtees.csv")" = 404
+printf 'PASS: admin-enabled catalog backup, isolated restore and import history\n'

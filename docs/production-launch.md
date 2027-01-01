@@ -66,6 +66,8 @@ For Live Product Catalog v0.3, use the [v0.3 upgrade and manual import procedure
 4. To roll back, stop feed writes and withdraw or switch the Caddy route. Load the previously approved Compose files and reapply with `"${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 90`. Keep the recorded project name and retain its catalog volume. If the older image cannot read the current schema, restore its matching pre-upgrade backup into a separate volume and attach the reviewed rollback volume. Preserve the upgraded data for investigation. Confirm health, public pages, seller links and feed freshness before switching traffic back. Keep the worker stopped when automated imports are disabled.
 
 
+After quiescing the scheduled worker and other admin/import writers, capture the current catalog baseline via `docker exec "$approved_portal_container" ploos-commerce products stats > "$backup_dir/baseline-stats.json"` before stopping the portal. Confirm no writers can change data between this capture and the offline archive. Use a private backup directory and `umask 077` for all files.
+
 For an offline backup, the following uses an operator-approved, locally staged Alpine helper image. Set `helper_image` to its digest, `source_volume` to the reviewed volume name, and `backup_dir` to a writable absolute host path. Run only after stopping catalog writers and quiescing the portal.
 
 ```sh
@@ -77,13 +79,14 @@ docker run --rm --pull=never --network none \
 (cd "$backup_dir" && sha256sum commerce-catalog.tar.gz > commerce-catalog.tar.gz.sha256)
 ```
 
-After verifying the checksum and archive contents, restore to an existing, empty, isolated volume whose name is in `restore_volume`. Inspect the volume before extraction and review the restored file ownership with the portal image’s runtime account.
+Run the [offline backup verifier](production-readiness-v0.5.md#offline-backup-and-restore-verification) against the archive, checksum and baseline before restoring. After verifying the checksum and archive contents, restore to an existing, empty, isolated volume whose name is in `restore_volume`. Inspect the volume before extraction and review the restored file ownership with the portal image’s runtime account.
 
 ```sh
 (cd "$backup_dir" && sha256sum -c commerce-catalog.tar.gz.sha256)
+test "$source_volume" != "$restore_volume"
 docker volume inspect "$restore_volume"
 docker run --rm --pull=never --network none \
   --mount "type=volume,source=$restore_volume,target=/catalog" \
   --mount "type=bind,source=$backup_dir,target=/backup,readonly" \
-  "$helper_image" tar -C /catalog -xzf /backup/commerce-catalog.tar.gz
+  "$helper_image" sh -ec 'test -z "$(ls -A /catalog)"; tar -C /catalog -xzf /backup/commerce-catalog.tar.gz'
 ```
