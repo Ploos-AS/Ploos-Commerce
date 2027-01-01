@@ -408,6 +408,7 @@ func (c catalogWeb) routes(mux *http.ServeMux, newView func(page, Store) pageVie
 		}
 		render(w, r, view)
 	}
+	mux.HandleFunc("GET /api/v1/editorial/products", c.editorialProducts)
 	mux.HandleFunc("GET /products", func(w http.ResponseWriter, r *http.Request) { list(w, r, Store{}) })
 	mux.HandleFunc("GET /stores/{store}/products", func(w http.ResponseWriter, r *http.Request) {
 		slug := r.PathValue("store")
