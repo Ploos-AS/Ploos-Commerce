@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — v0.5
+
+- Added a read-only external portal smoke checker and deterministic HTTP fixtures for public routes, canonical URLs, sitemaps, health, readiness, admin access controls and the optional CatTees Pinterest route.
+- Documented the production readiness and store activation milestone without changing the production deployment or authorizing merchant publication.
+
 ## v0.4 — Commerce Admin
 
 - Added a private web console for the nine active stores, catalog management, collections, business settings, merchant readiness and audit history.

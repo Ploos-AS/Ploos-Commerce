@@ -33,6 +33,10 @@ This procedure is for an approved change window. The v0.4 release PR does not de
 
 5. Verify existing public pages and the catalog in an ordinary browser, then sign in at `https://commerce.ploos.no/admin`. Use the [onboarding procedure](store-onboarding.md). Keep scheduled imports disabled.
 
+## External verification
+
+After the reviewed upgrade, run the read-only [external smoke check](production-readiness-v0.5.md#external-smoke-check) from outside Forseti with `--expect-admin enabled --expect-private-pinterest`. Retain its JSON report with the release evidence; investigate any failed assertion before proceeding with store activation. This complements, rather than replaces, the authenticated and backup/restore checks above.
+
 ## Rollback
 
 The catalog keeps its v0.3 schema version, with an additive override table. The older image can read the source records, queues and visibility policies are v0.4 behavior. If any admin overrides or onboarding occurred, restore the checksummed pre-upgrade backup to an isolated replacement volume for rollback. This avoids publishing previously hidden groups and keeps the upgraded data available for diagnosis. Reuse the previous Compose configuration and pinned v0.3 image. Retain any replacement-volume override with the active rollback configuration. Verify SQLite integrity, catalog counts, health, readiness, representative product pages, and the disabled merchant route before restoring public traffic.
