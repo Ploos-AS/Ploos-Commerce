@@ -17,6 +17,58 @@ Keep automated imports and public merchant feeds disabled until their separate
 activation gates are satisfied. No account approval is inferred from a local
 catalog or a syntactically valid export.
 
+## Forseti host preflight
+
+Run this read-only command on the approved host using an operator account with
+access to the standard local Docker socket. It does not connect over SSH, use
+a remote Docker context, start or stop containers, or modify Caddy, systemd,
+the catalog, or merchant settings. It compares an existing container against
+the policy in `deploy/portal-container-policy.json`.
+
+Populate the variables from the reviewed deployment record; never treat the
+current running image as approved merely because it is running. Use the
+image configuration ID (`sha256:…`), not a mutable tag or registry manifest
+digest, and the full Git commit from its recorded OCI revision label. Record
+the approved catalog volume and actual loopback port; do not assume 18093 is
+in use. Select admin mode for the release being inspected.
+
+```sh
+# Identify the candidate container without printing environment variables.
+docker ps --format '{{.Names}} {{.Image}} {{.Ports}}'
+
+# Set approved_container, approved_volume, approved_image_id,
+# approved_revision, approved_port and approved_admin_mode from the release record.
+umask 077
+python3 scripts/qualification/host_preflight.py \
+  --expect-host forseti --container "$approved_container" \
+  --catalog-volume "$approved_volume" --expect-image-id "$approved_image_id" \
+  --expect-revision "$approved_revision" --port "$approved_port" \
+  --expect-admin "$approved_admin_mode" > host-preflight.json
+```
+
+The report covers 22 assertions when container inspection succeeds:
+host/Docker/Caddy identity and state, the known worker service/timer/container,
+running image and OCI revision, container health and user, loopback port and
+bridge, catalog volume/path, expected admin and public-merchant configuration,
+resource limits and restart/log policy. Configuration failures and unavailable
+queries are failures, not approval. The report deliberately excludes raw
+Docker inspect output, environment values, credentials, stderr and host paths.
+The script assumes a Linux host using the documented standard local Docker
+socket and host Caddy systemd service. It requires Python 3.9 or later.
+
+Run on the reviewed current release before a change window and on the new
+release after activation (with that release's approved image and revision).
+If the engine is below the documented 28+ requirement, or a legacy image
+lacks its recorded OCI revision, treat it as a blocker for this qualification;
+do not upgrade Docker or relabel an image automatically.
+
+A PASS is not production approval. Verify daemon direct-routing settings,
+actual network reachability, effective Caddy routing and external TLS,
+other scheduled writers, credential ownership, host capacity, catalog
+integrity and isolated backup/restore independently. Use the
+[external smoke check](#external-smoke-check) and the
+[upgrade and rollback procedure](production-upgrade-v0.4.md).
+
 ## External smoke check
 
 From an independent network with ordinary TLS trust, after confirming whether
