@@ -16,4 +16,4 @@ See the [production qualification procedure](docs/production-qualification.md) a
 
 [Commerce Admin v0.4](docs/commerce-admin-v0.4.md) documents the authenticated web console and store onboarding workflow.
 
-See the [v0.5 production readiness and store activation plan](docs/production-readiness-v0.5.md) for the external smoke check and remaining activation gates.
+See the [v0.5 production readiness and store activation plan](docs/production-readiness-v0.5.md) for the external smoke check and remaining activation gates. See [v0.5 release qualification](docs/release-qualification-v0.5.md) for the tested image bundle, release evidence and operator rollout checklist.
