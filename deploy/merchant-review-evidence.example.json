@@ -1,0 +1,347 @@
+{
+  "schema_version": 1,
+  "stores": {
+    "cattees": {
+      "pinterest": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "google": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "microsoft": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "meta": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      }
+    },
+    "dogtees": {
+      "pinterest": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "google": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "microsoft": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "meta": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      }
+    },
+    "dinotees": {
+      "pinterest": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "google": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "microsoft": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "meta": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      }
+    },
+    "funshirt": {
+      "pinterest": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "google": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "microsoft": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "meta": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      }
+    },
+    "freshteez": {
+      "pinterest": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "google": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "microsoft": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "meta": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      }
+    },
+    "backswing": {
+      "pinterest": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "google": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "microsoft": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "meta": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      }
+    },
+    "divesite": {
+      "pinterest": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "google": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "microsoft": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "meta": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      }
+    },
+    "hackshop": {
+      "pinterest": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "google": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "microsoft": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "meta": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      }
+    },
+    "cacotopia": {
+      "pinterest": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "google": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "microsoft": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      },
+      "meta": {
+        "account_review": null,
+        "seller_domain_review": null,
+        "private_export": null,
+        "publication_authorization": null,
+        "platform_acceptance": null,
+        "blocked": null,
+        "scope_sha256": null
+      }
+    }
+  }
+}
