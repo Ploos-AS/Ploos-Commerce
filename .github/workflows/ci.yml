@@ -67,8 +67,8 @@ jobs:
       - name: Verify candidate image identity
         run: |
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' ploos-portal:ci)" = linux/amd64
-          test "$(docker image inspect --format '{{index .Config.Labels \"org.opencontainers.image.revision\"}}' ploos-portal:ci)" = "$GITHUB_SHA"
-          test "$(docker image inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' ploos-portal:ci)" = 0.5.0
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' ploos-portal:ci)" = "$GITHUB_SHA"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' ploos-portal:ci)" = 0.5.0
           test "$(docker run --rm --network none --entrypoint /usr/local/bin/ploos-commerce ploos-portal:ci version)" = 0.5.0
       - name: Smoke test portal container
         run: |
@@ -107,8 +107,7 @@ jobs:
           sudo systemctl stop caddy
           bash scripts/qualification/deployment.sh --fixture ploos-portal:ci
 
-      - name: Package tested main-branch image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Package tested candidate image
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/commerce-release"
