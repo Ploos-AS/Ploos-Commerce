@@ -62,7 +62,7 @@ class HostPreflightTests(unittest.TestCase):
         report = evaluate(fixture(), ARGS, POLICY)
         self.assertTrue(all(row["result"] == "PASS" for row in report), report)
         self.assertNotIn("secret-test-value", json.dumps(report))
-        self.assertEqual(len(report), 22)
+        self.assertEqual(len(report), 23)
 
     def test_wrong_image_exposure_and_workers(self):
         data = fixture()
@@ -100,6 +100,17 @@ class HostPreflightTests(unittest.TestCase):
             "container_health", "catalog_path", "origin", "admin_configuration",
             "restart_and_stop", "bounded_container_logs", "bridge_network",
         })
+
+    def test_credential_path_and_import_interval(self):
+        data = fixture()
+        env = data["container"]["Config"]["Env"]
+        env[:] = [v for v in env if not v.startswith("COMMERCE_ADMIN_PASSWORD_FILE=")]
+        env.extend(["COMMERCE_ADMIN_PASSWORD_FILE=/tmp/private", "FEED_IMPORT_INTERVAL=6h"])
+        self.assertEqual(failures(data), {"admin_configuration", "import_interval"})
+        env[-2:] = ["COMMERCE_ADMIN_PASSWORD_FILE=/catalog/../private", "FEED_IMPORT_INTERVAL=0s"]
+        self.assertEqual(failures(data), {"admin_configuration"})
+        env[-2] = "COMMERCE_ADMIN_PASSWORD_FILE=/catalog/.commerce-admin-password"
+        self.assertEqual(failures(data), set())
 
     def test_missing_inspection_does_not_pass(self):
         data = fixture()
