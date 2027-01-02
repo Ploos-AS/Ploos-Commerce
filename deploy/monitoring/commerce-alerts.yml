@@ -1,0 +1,76 @@
+groups:
+  - name: ploos-commerce
+    rules:
+      - alert: PloosCommerceCollectorMissing
+        expr: absent(ploos_commerce_collector_timestamp_seconds{job="ploos-commerce-node"}) or (time() - ploos_commerce_collector_timestamp_seconds{job="ploos-commerce-node"} > 900)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Commerce monitoring collection missing or stale"
+      - alert: PloosCommerceCatalogStale
+        expr: |
+          ((time() - ploos_commerce_catalog_import_timestamp_seconds{job="ploos-commerce-node"} > on(job, instance) group_left ploos_commerce_catalog_max_age_seconds{job="ploos-commerce-node"})
+          or ploos_commerce_catalog_import_timestamp_seconds{job="ploos-commerce-node"} == 0)
+          and on(job, instance, store) ploos_commerce_store_expected{job="ploos-commerce-node"} == 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Expected Commerce catalog missing or stale"
+      - alert: PloosCommerceImportFailed
+        expr: |
+          ploos_commerce_catalog_last_import_failed{job="ploos-commerce-node"} == 1
+          and on(job, instance, store) ploos_commerce_store_expected{job="ploos-commerce-node"} == 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latest recorded Commerce import failed"
+      - alert: PloosCommerceBackupUnverified
+        expr: ploos_commerce_backup_verified{job="ploos-commerce-node"} == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No passing Commerce backup verification recorded"
+      - alert: PloosCommerceBackupStale
+        expr: |
+          (time() - ploos_commerce_backup_capture_timestamp_seconds{job="ploos-commerce-node"} > on(job, instance) ploos_commerce_backup_max_age_seconds{job="ploos-commerce-node"})
+          and on(job, instance) ploos_commerce_backup_verified{job="ploos-commerce-node"} == 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Verified Commerce backup capture is too old"
+      - alert: PloosCommercePublicFeedUnavailable
+        expr: ploos_commerce_merchant_public_serving{job="ploos-commerce-node"} == 0 or (ploos_commerce_merchant_valid_until_timestamp_seconds{job="ploos-commerce-node"} <= time())
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Expected public Commerce feed unavailable or expired"
+      - alert: PloosCommerceMerchantGenerationFailed
+        expr: ploos_commerce_merchant_last_generation_failed{job="ploos-commerce-node"} == 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latest recorded merchant generation failed"
+      - alert: PloosCommerceUnexpectedPublicFeed
+        expr: ploos_commerce_unexpected_public_feeds{job="ploos-commerce-node"} > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Commerce has an enabled public feed outside the approved monitoring list"
+      - alert: PloosCommercePortalUnavailable
+        expr: |
+          probe_success{job="ploos-commerce-blackbox"} == 0
+          or absent(probe_success{job="ploos-commerce-blackbox",instance="https://commerce.ploos.no/healthz"})
+          or absent(probe_success{job="ploos-commerce-blackbox",instance="https://commerce.ploos.no/readyz"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Commerce external health or readiness probe unavailable"
