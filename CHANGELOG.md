@@ -2,6 +2,8 @@
 
 ## Unreleased — v0.5
 
+- Added private onboarding and merchant publication evidence workflows for nine stores and four merchant platforms, with an offline candidate review that distinguishes publication authorization from platform acceptance.
+
 - Added a checksum-, archive- and SQLite-aware offline backup verifier, including committed WAL frames, baseline catalog counts and admin-state validation. Wired it into disposable rollback and admin-enabled restore CI; documented the remaining operator gates.
 
 - Added the read-only local-host qualification checker for Forseti: reviewed image and source revision, Docker/Caddy and worker state, loopback networking, catalog volume, admin/merchant settings, and runtime policy. Added synthetic inspection tests and an operator runbook.
