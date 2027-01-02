@@ -1,0 +1,82 @@
+rule_files:
+  - commerce-alerts.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'ploos_commerce_store_expected{job="ploos-commerce-node",instance="forseti",store="cattees"}'
+        values: '1+0x20'
+      - series: 'ploos_commerce_store_expected{job="ploos-commerce-node",instance="forseti",store="dogtees"}'
+        values: '0+0x20'
+      - series: 'ploos_commerce_catalog_import_timestamp_seconds{job="ploos-commerce-node",instance="forseti",store="cattees"}'
+        values: '0+0x20'
+      - series: 'ploos_commerce_catalog_import_timestamp_seconds{job="ploos-commerce-node",instance="forseti",store="dogtees"}'
+        values: '0+0x20'
+      - series: 'ploos_commerce_catalog_max_age_seconds{job="ploos-commerce-node",instance="forseti"}'
+        values: '172800+0x20'
+      - series: 'ploos_commerce_catalog_last_import_failed{job="ploos-commerce-node",instance="forseti",store="cattees"}'
+        values: '1+0x20'
+      - series: 'ploos_commerce_catalog_last_import_failed{job="ploos-commerce-node",instance="forseti",store="dogtees"}'
+        values: '1+0x20'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: PloosCommerceCatalogStale
+        exp_alerts:
+          - exp_labels:
+              job: ploos-commerce-node
+              instance: forseti
+              store: cattees
+              severity: warning
+            exp_annotations:
+              summary: "Expected Commerce catalog missing or stale"
+      - eval_time: 11m
+        alertname: PloosCommerceImportFailed
+        exp_alerts:
+          - exp_labels:
+              job: ploos-commerce-node
+              instance: forseti
+              store: cattees
+              severity: warning
+            exp_annotations:
+              summary: "Latest recorded Commerce import failed"
+  - interval: 1m
+    input_series:
+      - series: 'ploos_commerce_collector_timestamp_seconds{job="ploos-commerce-node",instance="forseti"}'
+        values: '1+0x30'
+      - series: 'ploos_commerce_unexpected_public_feeds{job="ploos-commerce-node",instance="forseti"}'
+        values: '1+0x30'
+    alert_rule_test:
+      - eval_time: 21m
+        alertname: PloosCommerceCollectorMissing
+        exp_alerts:
+          - exp_labels:
+              job: ploos-commerce-node
+              instance: forseti
+              severity: critical
+            exp_annotations:
+              summary: "Commerce monitoring collection missing or stale"
+      - eval_time: 6m
+        alertname: PloosCommerceUnexpectedPublicFeed
+        exp_alerts:
+          - exp_labels:
+              job: ploos-commerce-node
+              instance: forseti
+              severity: critical
+            exp_annotations:
+              summary: "Commerce has an enabled public feed outside the approved monitoring list"
+  - interval: 1m
+    input_series:
+      - series: 'probe_success{job="ploos-commerce-blackbox",instance="https://commerce.ploos.no/healthz"}'
+        values: '1+0x10'
+      - series: 'probe_success{job="ploos-commerce-blackbox",instance="https://commerce.ploos.no/readyz"}'
+        values: '0+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PloosCommercePortalUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: ploos-commerce-blackbox
+              instance: https://commerce.ploos.no/readyz
+              severity: critical
+            exp_annotations:
+              summary: "Commerce external health or readiness probe unavailable"
