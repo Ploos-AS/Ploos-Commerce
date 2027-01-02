@@ -7,10 +7,12 @@ declare the portal production-ready or change production configuration.
 | --- | --- | --- |
 | 1. External smoke check | Public pages, canonical URLs, sitemaps, health, readiness, unauthenticated admin protection, optional private Pinterest route | Unit fixtures, container CI and a retained JSON report from the actual deployment |
 | 2. Verified rollout | Forseti runtime and image identity, Caddy and existing volume, pre-upgrade backup and isolated restore | Operator-approved [upgrade and rollback procedure](production-upgrade-v0.4.md), live report and signed-off rollback evidence |
-| 3. CatTees pilot | Confirm seller, source, market, checkout and actual catalog before enabling public offers | Approved snapshot, counts, representative price/availability comparison |
-| 4. Remaining stores | Onboard DogTees, DinoTees, FunShirt, FreshTeez, BackSwing, DiveSite, HackShop and Cacotopia individually | Verified store settings and approved import per store; no assumed feed URL |
+| 3. CatTees pilot | [Pilot activation](cattees-pilot-activation.md): confirm seller, source, market, checkout and actual catalog before enabling public offers | Approved snapshot, counts, representative price/availability comparison |
+| 4. Remaining stores | [Multi-store onboarding](multi-store-onboarding-v0.5.md): onboard DogTees, DinoTees, FunShirt, FreshTeez, BackSwing, DiveSite, HackShop and Cacotopia individually | Verified store settings and approved import per store; no assumed feed URL |
 | 5. Merchant readiness | [Per-store merchant publication review](merchant-publication-review-v0.5.md), account/platform approval and private exports before publication | Current readiness evidence and explicit operator authorization per platform |
 | 6. Operational monitoring | [Private monitoring collector and alert rules](operational-monitoring-v0.5.md), catalog age and failures, backup health, availability and alert routing | Tested alerts, recovery rehearsal and recorded operator ownership |
+
+See [release qualification](release-qualification-v0.5.md) for the final source/image evidence and production decision checklist.
 
 The portal is a discovery and administration layer, not the checkout seller.
 Keep automated imports and public merchant feeds disabled until their separate
