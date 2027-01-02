@@ -5,6 +5,7 @@
 Release candidate; production deployment and merchant activation require separate approval.
 
 - Added a private operational monitoring collector, Prometheus alert rules and deterministic rule tests for catalog freshness, import failures, backup verification, merchant publication and portal availability.
+- Tightened initial host preflight to require the admin credential path inside the catalog volume and a disabled import interval.
 - Added revision-bound Linux/amd64 image qualification and a checksummed CI image bundle for reviewed main-branch builds. See the [release qualification runbook](docs/release-qualification-v0.5.md).
 
 - Added private onboarding and merchant publication evidence workflows for nine stores and four merchant platforms, with an offline candidate review that distinguishes publication authorization from platform acceptance.
