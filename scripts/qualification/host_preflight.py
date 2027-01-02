@@ -157,9 +157,14 @@ def evaluate(snapshot, args, policy):
           "catalog database path must be inside the approved volume")
     check("origin", env.get("PORTAL_ORIGIN", PRODUCTION).rstrip("/") == PRODUCTION,
           "production HTTPS origin differs")
-    check("admin_configuration", bool(env.get("COMMERCE_ADMIN_PASSWORD_FILE"))
-          == (args.expect_admin == "enabled"),
-          "admin credential-file configuration differs from reviewed mode")
+    credential = PurePosixPath(env.get("COMMERCE_ADMIN_PASSWORD_FILE", ""))
+    admin_ok = (credential.is_absolute() and credential != PurePosixPath("/catalog")
+                and credential.is_relative_to("/catalog") and ".." not in credential.parts
+                if args.expect_admin == "enabled" else not env.get("COMMERCE_ADMIN_PASSWORD_FILE"))
+    check("admin_configuration", admin_ok,
+          "admin credential-file configuration differs from reviewed mode or volume")
+    check("import_interval", env.get("FEED_IMPORT_INTERVAL", "") in ("", "0", "0s"),
+          "initial rollout requires an unset or explicitly zero import interval")
     check("public_merchant_configuration", not env.get("MERCHANT_FEED_CONFIG"),
           "public merchant feed configuration is present")
     check("resource_limits", host.get("NanoCpus") == policy["nano_cpus"]
