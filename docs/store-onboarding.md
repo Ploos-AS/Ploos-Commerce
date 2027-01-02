@@ -1,5 +1,7 @@
 # Onboard a Spreadshop store
 
+For v0.5, use the [multi-store evidence tracker](multi-store-onboarding-v0.5.md) and complete the [CatTees pilot](cattees-pilot-activation.md) before signing off the remaining stores.
+
 1. Sign in to the authorized Spreadshop account, choose the shop and market, and copy its official Google product feed URL. Preserve the shop ID, path, and query supplied by Spreadshop. Keep credentials out of URLs and store metadata.
 2. In **Stores**, choose DogTees, DinoTees, FunShirt, FreshTeez, BackSwing, DiveSite, HackShop or Cacotopia. Enter the URL and the exact lowercase source hostname in **Approved feed and redirect hostnames**. Add a redirect hostname only after confirming it is an authorized source. Save the store. CatTees already inherits its v0.3 feed configuration and catalog. AIExhibition is excluded.
 3. Enter descriptive details and the source market, language and currency when confirmed. A public slug change redirects the original store path. Existing product paths and source identifiers keep their catalog keys.

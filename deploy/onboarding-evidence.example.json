@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "deployment": null,
+  "stores": {
+    "cattees": {
+      "source": null,
+      "snapshot": null,
+      "catalog": null,
+      "storefront": null,
+      "offer_parity": null,
+      "operator_signoff": null
+    },
+    "dogtees": {
+      "source": null,
+      "snapshot": null,
+      "catalog": null,
+      "storefront": null,
+      "offer_parity": null,
+      "operator_signoff": null
+    },
+    "dinotees": {
+      "source": null,
+      "snapshot": null,
+      "catalog": null,
+      "storefront": null,
+      "offer_parity": null,
+      "operator_signoff": null
+    },
+    "funshirt": {
+      "source": null,
+      "snapshot": null,
+      "catalog": null,
+      "storefront": null,
+      "offer_parity": null,
+      "operator_signoff": null
+    },
+    "freshteez": {
+      "source": null,
+      "snapshot": null,
+      "catalog": null,
+      "storefront": null,
+      "offer_parity": null,
+      "operator_signoff": null
+    },
+    "backswing": {
+      "source": null,
+      "snapshot": null,
+      "catalog": null,
+      "storefront": null,
+      "offer_parity": null,
+      "operator_signoff": null
+    },
+    "divesite": {
+      "source": null,
+      "snapshot": null,
+      "catalog": null,
+      "storefront": null,
+      "offer_parity": null,
+      "operator_signoff": null
+    },
+    "hackshop": {
+      "source": null,
+      "snapshot": null,
+      "catalog": null,
+      "storefront": null,
+      "offer_parity": null,
+      "operator_signoff": null
+    },
+    "cacotopia": {
+      "source": null,
+      "snapshot": null,
+      "catalog": null,
+      "storefront": null,
+      "offer_parity": null,
+      "operator_signoff": null
+    }
+  }
+}
