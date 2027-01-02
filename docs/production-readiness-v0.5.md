@@ -10,7 +10,7 @@ declare the portal production-ready or change production configuration.
 | 3. CatTees pilot | Confirm seller, source, market, checkout and actual catalog before enabling public offers | Approved snapshot, counts, representative price/availability comparison |
 | 4. Remaining stores | Onboard DogTees, DinoTees, FunShirt, FreshTeez, BackSwing, DiveSite, HackShop and Cacotopia individually | Verified store settings and approved import per store; no assumed feed URL |
 | 5. Merchant readiness | [Per-store merchant publication review](merchant-publication-review-v0.5.md), account/platform approval and private exports before publication | Current readiness evidence and explicit operator authorization per platform |
-| 6. Operational monitoring | Catalog age and failures, backup health, availability and alert routing | Tested alerts, recovery rehearsal and recorded operator ownership |
+| 6. Operational monitoring | [Private monitoring collector and alert rules](operational-monitoring-v0.5.md), catalog age and failures, backup health, availability and alert routing | Tested alerts, recovery rehearsal and recorded operator ownership |
 
 The portal is a discovery and administration layer, not the checkout seller.
 Keep automated imports and public merchant feeds disabled until their separate
