@@ -48,10 +48,10 @@ python3 scripts/qualification/host_preflight.py \
   --expect-admin "$approved_admin_mode" > host-preflight.json
 ```
 
-The report covers 22 assertions when container inspection succeeds:
+The report covers 23 assertions when container inspection succeeds:
 host/Docker/Caddy identity and state, the known worker service/timer/container,
 running image and OCI revision, container health and user, loopback port and
-bridge, catalog volume/path, expected admin and public-merchant configuration,
+bridge, catalog volume/path, expected admin credential path, zero import interval and public-merchant configuration,
 resource limits and restart/log policy. Configuration failures and unavailable
 queries are failures, not approval. The report deliberately excludes raw
 Docker inspect output, environment values, credentials, stderr and host paths.
