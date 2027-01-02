@@ -9,7 +9,7 @@ declare the portal production-ready or change production configuration.
 | 2. Verified rollout | Forseti runtime and image identity, Caddy and existing volume, pre-upgrade backup and isolated restore | Operator-approved [upgrade and rollback procedure](production-upgrade-v0.4.md), live report and signed-off rollback evidence |
 | 3. CatTees pilot | Confirm seller, source, market, checkout and actual catalog before enabling public offers | Approved snapshot, counts, representative price/availability comparison |
 | 4. Remaining stores | Onboard DogTees, DinoTees, FunShirt, FreshTeez, BackSwing, DiveSite, HackShop and Cacotopia individually | Verified store settings and approved import per store; no assumed feed URL |
-| 5. Merchant readiness | Separately record account/platform approval and test private exports before publication | Current readiness evidence and explicit operator authorization per platform |
+| 5. Merchant readiness | [Per-store merchant publication review](merchant-publication-review-v0.5.md), account/platform approval and private exports before publication | Current readiness evidence and explicit operator authorization per platform |
 | 6. Operational monitoring | Catalog age and failures, backup health, availability and alert routing | Tested alerts, recovery rehearsal and recorded operator ownership |
 
 The portal is a discovery and administration layer, not the checkout seller.
