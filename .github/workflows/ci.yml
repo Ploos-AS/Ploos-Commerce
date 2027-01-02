@@ -43,7 +43,7 @@ jobs:
       - name: CLI smoke tests
         run: |
           /tmp/ploos-commerce help
-          /tmp/ploos-commerce version
+          test "$(/tmp/ploos-commerce version)" = 0.5.0
           /tmp/ploos-commerce merchant list | grep -Fx '[]'
           if /tmp/ploos-commerce merchant readiness --json > "$RUNNER_TEMP/readiness.json"; then exit 1; fi
           jq -e '.schema_version == 1 and any(.findings[]; .level == "BLOCKER")' "$RUNNER_TEMP/readiness.json"
@@ -63,7 +63,13 @@ jobs:
         with:
           go-version: '1.26.12'
           cache: false
-      - run: docker build --build-arg "SOURCE_REVISION=$GITHUB_SHA" -t ploos-portal:ci .
+      - run: docker build --platform linux/amd64 --build-arg "SOURCE_REVISION=$GITHUB_SHA" --label "org.opencontainers.image.revision=$GITHUB_SHA" --label "org.opencontainers.image.version=0.5.0" -t ploos-portal:ci .
+      - name: Verify candidate image identity
+        run: |
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' ploos-portal:ci)" = linux/amd64
+          test "$(docker image inspect --format '{{index .Config.Labels \"org.opencontainers.image.revision\"}}' ploos-portal:ci)" = "$GITHUB_SHA"
+          test "$(docker image inspect --format '{{index .Config.Labels \"org.opencontainers.image.version\"}}' ploos-portal:ci)" = 0.5.0
+          test "$(docker run --rm --network none --entrypoint /usr/local/bin/ploos-commerce ploos-portal:ci version)" = 0.5.0
       - name: Smoke test portal container
         run: |
           docker run --detach --name ploos-portal -e COMMERCE_CATALOG_DB=/catalog/ci.sqlite3 -p 127.0.0.1::8080 ploos-portal:ci
@@ -100,3 +106,26 @@ jobs:
           sudo apt-get install -y caddy
           sudo systemctl stop caddy
           bash scripts/qualification/deployment.sh --fixture ploos-portal:ci
+
+      - name: Package tested main-branch image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/commerce-release"
+          mkdir -p "$bundle"
+          tag="ploos-commerce:$GITHUB_SHA"
+          docker tag ploos-portal:ci "$tag"
+          docker image save "$tag" | gzip -n > "$bundle/image.tar.gz"
+          image_id=$(docker image inspect --format '{{.Id}}' "$tag")
+          jq -n --arg revision "$GITHUB_SHA" --arg image_id "$image_id" --arg tag "$tag" --arg run_id "$GITHUB_RUN_ID" --arg run_attempt "$GITHUB_RUN_ATTEMPT" \
+            '{schema_version:1,version:"0.5.0",revision:$revision,image_id:$image_id,tag:$tag,platform:"linux/amd64",run_id:$run_id,run_attempt:$run_attempt}' > "$bundle/image.json"
+          cp "$RUNNER_TEMP/portal-smoke.json" "$bundle/portal-smoke.json"
+          (cd "$bundle" && sha256sum image.tar.gz image.json portal-smoke.json > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - name: Retain tested image candidate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: commerce-0.5.0-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/commerce-release/
+          if-no-files-found: error
+          retention-days: 14
